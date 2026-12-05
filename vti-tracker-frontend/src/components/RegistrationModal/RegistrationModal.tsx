@@ -631,7 +631,7 @@ const RegistrationModal = ({
                   />
                 </div>
                 <h2 className="text-[30px] font-light tracking-tight text-white">
-                  Admission Registration
+                  Admin Registration
                 </h2>
                 <div
                   className="mt-3.5 h-[3px] max-w-[280px] rounded-sm"
