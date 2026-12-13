@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import axios from "axios";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
 export function useAuth() {
   const [user, setUser] = useState(null);
@@ -17,35 +20,18 @@ export function useAuth() {
   }, []);
 
   const login = async (username, password) => {
-    // Flowchart: Start: Open Portal -> Enter Admin Credentials -> Authenticated?
-    await new Promise((resolve) => setTimeout(resolve, 600));
-
-    const u = username.trim().toLowerCase();
-    if ((u === "admin" || u === "admin@vti.edu") && password === "admin123") {
-      const userData = {
-        username: "admin",
-        name: "System Administrator",
-        email: "admin@vti.edu",
-        role: "System Administrator",
-        accessLevel: "FULL CONTROL"
-      };
-      setUser(userData);
-      localStorage.setItem("vti_admin_user", JSON.stringify(userData));
-      return userData;
-    } else {
-      const err = new Error("Invalid username or password.");
-      err.response = { data: { message: "Invalid administrator credentials." } };
-      throw err;
-    }
+    const response = await axios.post(`${API_BASE_URL}/api/login`, {
+      username: username.trim(),
+      password,
+    });
+    const userData = response.data.user;
+    setUser(userData);
+    localStorage.setItem("vti_admin_user", JSON.stringify(userData));
+    return userData;
   };
 
   const register = async (formData) => {
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    return {
-      data: {
-        message: "Registration complete. Credentials were sent to the registered email."
-      }
-    };
+    return axios.post(`${API_BASE_URL}/api/register`, formData);
   };
 
   const logout = () => {
