@@ -865,21 +865,23 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
         <div ref={mapContainerRef} className="h-full w-full z-0" />
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-sky-900/15 to-transparent z-[500]" />
-      {/* Initial Map Loading Overlay (hides map until ready) */}
+      {/* Initial Map Loading Overlay (transparent glass backdrop) */}
       <div
-        className={`absolute inset-0 z-[1200] flex flex-col items-center justify-center bg-slate-950 transition-opacity duration-300 ${
+        className={`absolute inset-0 z-[1200] flex flex-col items-center justify-center bg-transparent backdrop-blur-[2px] transition-opacity duration-300 ${
           mapLoading ? "opacity-100" : "opacity-0 pointer-events-none"
         }`}
       >
-        <div className="relative flex h-16 w-16 items-center justify-center">
-          <span className="absolute inset-0 rounded-full border-2 border-blue-400/30 animate-ping" />
-          <span className="h-12 w-12 rounded-full border-4 border-slate-700 border-t-blue-500 animate-spin" />
-        </div>
-        <div className="mt-4 text-sm font-semibold tracking-wide text-white">
-          Loading Panay Live Map...
-        </div>
-        <div className="mt-1 text-xs text-slate-300">
-          Initializing terminals, routes &amp; GPS telemetry
+        <div className="flex flex-col items-center rounded-2xl border border-white/15 bg-slate-950/60 px-6 py-5 shadow-2xl backdrop-blur-md">
+          <div className="relative flex h-14 w-14 items-center justify-center">
+            <span className="absolute inset-0 rounded-full border-2 border-blue-400/30 animate-ping" />
+            <span className="h-11 w-11 rounded-full border-4 border-slate-700 border-t-blue-500 animate-spin" />
+          </div>
+          <div className="mt-3.5 text-sm font-semibold tracking-wide text-white">
+            Loading Panay Live Map...
+          </div>
+          <div className="mt-1 text-xs text-slate-300">
+            Initializing terminals, routes &amp; GPS telemetry
+          </div>
         </div>
       </div>
       <div className="absolute bottom-4 right-4 z-[1100] flex flex-wrap items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-2.5 py-1.5 shadow-[0_8px_20px_rgba(15,23,42,0.16)] backdrop-blur-md">
