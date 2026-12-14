@@ -17,7 +17,7 @@ class AuthController extends Controller
 {
     /**
      * Register a new user, generate username and randomized password,
-     * and email the credentials via the configured mailer (Resend).
+     * and email the credentials via the configured mailer.
      */
     public function register(Request $request): JsonResponse
     {

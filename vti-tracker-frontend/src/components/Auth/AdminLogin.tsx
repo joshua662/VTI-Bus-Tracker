@@ -27,6 +27,9 @@ const AdminLogin = () => {
     const [justLoggedIn, setJustLoggedIn] = useState(false);
 
     const [registrationOpen, setRegistrationOpen] = useState(false);
+    const [registrationSuccessOpen, setRegistrationSuccessOpen] = useState(false);
+    const [registeredEmail, setRegisteredEmail] = useState("");
+    const [registrationSuccessMessage, setRegistrationSuccessMessage] = useState("");
     const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
     const [loginLoading, setLoginLoading] = useState(false);
     const [registerLoading, setRegisterLoading] = useState(false);
@@ -95,6 +98,7 @@ const AdminLogin = () => {
     const handleRegister = async () => {
         setRegisterLoading(true);
         setFieldErrors({});
+        const submittedEmail = form.email.trim();
 
         try {
             const res = await register({
@@ -103,10 +107,15 @@ const AdminLogin = () => {
                 last_name: form.last_name.trim(),
                 gender: form.gender,
                 birth_date: form.birth_date,
-                email: form.email.trim(),
+                email: submittedEmail,
             });
             setForm(emptyForm());
-            showToast((res as { data?: { message?: string } })?.data?.message ?? "Registration complete. Credentials were sent to the registered email.", false);
+            setRegisteredEmail(submittedEmail);
+            setRegistrationSuccessMessage(
+                (res as { data?: { message?: string } })?.data?.message ?? ""
+            );
+            setRegistrationOpen(false);
+            setRegistrationSuccessOpen(true);
             refreshCaptcha();
         } catch (error) {
             const err = error as {
@@ -132,7 +141,7 @@ const AdminLogin = () => {
     return (
         <AuthPageLayout>
             <ToastMessage
-                isVisible={toast.visible && toast.failed}
+                isVisible={toast.visible}
                 message={toast.message}
                 isFailed={toast.failed}
                 onClose={closeToast}
@@ -140,8 +149,10 @@ const AdminLogin = () => {
                 size="large"
             />
             <RegistrationSuccessModal
-                isVisible={toast.visible && !toast.failed}
-                onClose={closeToast}
+                isVisible={registrationSuccessOpen}
+                email={registeredEmail}
+                message={registrationSuccessMessage || undefined}
+                onClose={() => setRegistrationSuccessOpen(false)}
             />
 
             <ForgotPasswordModal 
@@ -240,7 +251,6 @@ const AdminLogin = () => {
                 fieldErrors={fieldErrors}
                 loading={registerLoading}
                 onRegister={handleRegister}
-                registrationSuccess={toast.visible && !toast.failed}
             />
         </AuthPageLayout>
     );

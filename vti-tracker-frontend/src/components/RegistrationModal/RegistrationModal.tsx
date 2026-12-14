@@ -10,7 +10,6 @@ import {
   type SetStateAction,
 } from "react";
 import { createPortal } from "react-dom";
-import RegistrationSuccessModal from "../RegistrationSuccessModal/RegistrationSuccessModal";
 import Spinner from "../Spinner/Spinner";
 import { useModalAnimation } from "../../hooks/useModalAnimation";
 import type { AdmissionRegistrationForm } from "./authTypes";
@@ -182,7 +181,6 @@ export interface RegistrationModalProps {
   fieldErrors: Record<string, string[]>;
   loading: boolean;
   onRegister: () => void | Promise<void>;
-  registrationSuccess?: boolean;
 }
 
 const SubmitAdmissionButton = ({ loading }: { loading: boolean }) => (
@@ -326,13 +324,11 @@ const RegistrationModal = ({
   fieldErrors,
   loading,
   onRegister,
-  registrationSuccess = false,
 }: RegistrationModalProps) => {
   const [captchaA, setCaptchaA] = useState(0);
   const [captchaB, setCaptchaB] = useState(0);
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaError, setCaptchaError] = useState("");
-  const [toastVisible, setToastVisible] = useState(false);
   const [confirmationOpen, setConfirmationOpen] = useState(false);
 
   const [isMounted, setIsMounted] = useState(false);
@@ -363,14 +359,6 @@ const RegistrationModal = ({
     setCaptchaAnswer("");
     setCaptchaError("");
   }, []);
-
-  useEffect(() => {
-    if (registrationSuccess) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setToastVisible(true);
-      refreshCaptcha();
-    }
-  }, [registrationSuccess, refreshCaptcha]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -408,10 +396,6 @@ const RegistrationModal = ({
 
   return createPortal(
     <>
-      <RegistrationSuccessModal
-        isVisible={toastVisible}
-        onClose={() => setToastVisible(false)}
-      />
       <ConfirmationDialog
         isOpen={confirmationOpen}
         email={form.email.trim() || "the registered email address"}
