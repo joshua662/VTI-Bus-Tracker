@@ -150,7 +150,8 @@ const PANAY_POIS = [
   },
 ];
 
-const PANAY_BOUNDS = L.latLngBounds([10.28, 121.72], [12.02, 123.28]);
+const PANAY_CENTER = [11.02, 122.52];
+const PANAY_BOUNDS = L.latLngBounds([10.52, 121.92], [11.88, 123.08]);
 
 const ROAD_CACHE = new Map();
 
@@ -519,37 +520,29 @@ function EventIcon({ type }) {
   );
 }
 
-function TruckMark() {
+function BusMark() {
   return (
-    <svg viewBox="0 0 112 64" className="h-14 w-24" aria-hidden="true">
+    <svg viewBox="0 0 112 64" className="h-14 w-24 shrink-0" aria-hidden="true">
       <rect
-        x="4"
-        y="18"
-        width="62"
-        height="30"
-        rx="3"
+        x="6"
+        y="16"
+        width="96"
+        height="32"
+        rx="7"
         fill="#f8fafc"
         stroke="#cbd5e1"
+        strokeWidth="1.5"
       />
-      <path d="M66 28h16l12 10v10H66z" fill="#e2e8f0" stroke="#94a3b8" />
-      <rect
-        x="70"
-        y="32"
-        width="10"
-        height="8"
-        rx="1"
-        fill="#bfdbfe"
-        stroke="#93c5fd"
-      />
-      <circle cx="24" cy="50" r="6" fill="#1e293b" />
-      <circle cx="24" cy="50" r="2.5" fill="#e2e8f0" />
+      <path d="M88 16h8a6 6 0 0 1 6 6v14H88V16Z" fill="#bfdbfe" stroke="#93c5fd" strokeWidth="1.2" />
+      <rect x="14" y="21" width="16" height="11" rx="2" fill="#dbeafe" stroke="#93c5fd" />
+      <rect x="34" y="21" width="16" height="11" rx="2" fill="#dbeafe" stroke="#93c5fd" />
+      <rect x="54" y="21" width="16" height="11" rx="2" fill="#dbeafe" stroke="#93c5fd" />
+      <rect x="74" y="21" width="10" height="11" rx="2" fill="#dbeafe" stroke="#93c5fd" />
+      <path d="M6 38h96" stroke="#2563eb" strokeWidth="2.5" opacity="0.75" />
+      <circle cx="26" cy="50" r="6" fill="#1e293b" />
+      <circle cx="26" cy="50" r="2.5" fill="#e2e8f0" />
       <circle cx="84" cy="50" r="6" fill="#1e293b" />
       <circle cx="84" cy="50" r="2.5" fill="#e2e8f0" />
-      <path
-        d="M10 24h18M10 30h22M10 36h16"
-        stroke="#cbd5e1"
-        strokeWidth="1.4"
-      />
     </svg>
   );
 }
@@ -586,6 +579,7 @@ function DayTrack({ segments }) {
 
 export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
   const mapContainerRef = useRef(null);
+  const overlayRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
   const poiLayerRef = useRef(null);
@@ -597,6 +591,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [is3D, setIs3D] = useState(false);
   const [resolution, setResolution] = useState("4K");
+  const [mapLoading, setMapLoading] = useState(true);
   const [showDriverCard, setShowDriverCard] = useState(false);
   const [showTrackingCard, setShowTrackingCard] = useState(false);
   const [activeLayers, setActiveLayers] = useState({
@@ -621,6 +616,19 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     const timer = setInterval(() => setClock(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!showDriverCard && !showTrackingCard) return;
+    const handlePointerDown = (e) => {
+      if (overlayRef.current && !overlayRef.current.contains(e.target)) {
+        setShowDriverCard(false);
+        setShowTrackingCard(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+  }, [showDriverCard, showTrackingCard]);
 
   useEffect(() => {
     let cancelled = false;
@@ -655,12 +663,18 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     const map = L.map(mapContainerRef.current, {
       zoomControl: false,
       attributionControl: false,
-      minZoom: 8,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
+      zoomSnap: 0.1,
+      zoomDelta: 0.5,
+      minZoom: 6,
       maxZoom: 18,
-      maxBounds: PANAY_BOUNDS,
+      maxBounds: PANAY_BOUNDS.pad(0.25),
       maxBoundsViscosity: 0.85,
     });
-    map.fitBounds(PANAY_BOUNDS, { padding: [24, 24], maxZoom: 9, animate: false });
+    map.fitBounds(PANAY_BOUNDS, { padding: [0, 0], maxZoom: 11.5, animate: false });
+    map.panTo(PANAY_CENTER, { animate: false });
 
     const tileLayer = L.tileLayer(
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -671,6 +685,23 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
         attribution: "&copy; OpenStreetMap contributors",
       },
     ).addTo(map);
+
+    setMapLoading(true);
+    let settled = false;
+    const minDelayMs = 650;
+    const startedAt = Date.now();
+    const finishLoading = () => {
+      if (settled) return;
+      settled = true;
+      const remaining = Math.max(0, minDelayMs - (Date.now() - startedAt));
+      if (remaining > 0) {
+        setTimeout(() => setMapLoading(false), remaining);
+      } else {
+        setMapLoading(false);
+      }
+    };
+    tileLayer.once("load", finishLoading);
+    const loadFallbackTimer = setTimeout(finishLoading, 1200);
 
     const tilePane = map.getPane("tilePane");
     if (tilePane) {
@@ -687,6 +718,8 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     poiLayerRef.current = poiLayer;
 
     return () => {
+      clearTimeout(loadFallbackTimer);
+      tileLayer.off("load", finishLoading);
       tileLayer.remove();
       map.remove();
       mapInstanceRef.current = null;
@@ -740,12 +773,6 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       activeBus.status === "In Service"
         ? Math.min(0.9, telemetry.progress / 100)
         : 1;
-
-    map.fitBounds(L.latLngBounds(roadCoords), {
-      padding: [48, 48],
-      maxZoom: 14,
-      animate: false,
-    });
   }, [activeBus, roadCoords, telemetry]);
 
   useEffect(() => {
@@ -791,7 +818,8 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
   const handleRecenter = () => {
     const map = mapInstanceRef.current;
     if (!map || !roadCoords?.length) {
-      map?.fitBounds(PANAY_BOUNDS, { padding: [24, 24], maxZoom: 9 });
+      map?.fitBounds(PANAY_BOUNDS, { padding: [0, 0], maxZoom: 11.5 });
+      map?.panTo(PANAY_CENTER);
       return;
     }
     map.fitBounds(L.latLngBounds(roadCoords), {
@@ -809,8 +837,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     minute: "2-digit",
   });
 
-  const statusLabel =
-    activeBus?.status === "In Service" ? "In Delivery" : "At Depot";
+  const statusLabel = activeBus?.status || "In Service";
   const roadMatch =
     (roadCoords?.length || 0) > telemetry.route.length
       ? "Snapped to Panay roads"
@@ -821,7 +848,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       className={`vti-live-map relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-sky-200 via-blue-100 to-slate-200 shadow-2xl ${
         isFullscreen
           ? "fixed inset-4 z-[9999]"
-          : "h-[calc(100vh-11.5rem)] min-h-[640px]"
+          : "h-[calc(100vh-14rem)] min-h-[480px]"
       }`}
       style={{ perspective: "1100px" }}
     >
@@ -838,6 +865,23 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
         <div ref={mapContainerRef} className="h-full w-full z-0" />
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-sky-900/15 to-transparent z-[500]" />
+      {/* Initial Map Loading Overlay (hides map until ready) */}
+      <div
+        className={`absolute inset-0 z-[1200] flex flex-col items-center justify-center bg-slate-950 transition-opacity duration-300 ${
+          mapLoading ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      >
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <span className="absolute inset-0 rounded-full border-2 border-blue-400/30 animate-ping" />
+          <span className="h-12 w-12 rounded-full border-4 border-slate-700 border-t-blue-500 animate-spin" />
+        </div>
+        <div className="mt-4 text-sm font-semibold tracking-wide text-white">
+          Loading Panay Live Map...
+        </div>
+        <div className="mt-1 text-xs text-slate-300">
+          Initializing terminals, routes &amp; GPS telemetry
+        </div>
+      </div>
       <div className="absolute bottom-4 right-4 z-[1100] flex flex-wrap items-center gap-1.5 rounded-full border border-white/70 bg-white/95 px-2.5 py-1.5 shadow-[0_8px_20px_rgba(15,23,42,0.16)] backdrop-blur-md">
         {[
           { key: "terminal", label: "Terminals", dot: "bg-indigo-600" },
@@ -903,7 +947,10 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       </div>
 
       <div className="pointer-events-none absolute inset-0 z-[1000]">
-        <div className="pointer-events-auto absolute top-12 left-4 flex max-h-[calc(100%-4rem)] items-start gap-3">
+        <div
+          ref={overlayRef}
+          className="pointer-events-auto absolute top-12 left-4 flex max-h-[calc(100%-4rem)] items-start gap-3"
+        >
           {/* Vertical 2-Icon Stack with Side Hover Labels */}
           <div className="flex shrink-0 flex-col gap-2">
             <div className="group relative">
@@ -937,9 +984,11 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
                   />
                 </svg>
               </button>
-              <span className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900/95 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 -translate-x-1 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 z-20">
-                Driver &amp; Vehicle
-              </span>
+              {!showDriverCard && (
+                <span className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900/95 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 -translate-x-1 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 z-20">
+                  Driver &amp; Vehicle
+                </span>
+              )}
             </div>
 
             <div className="group relative">
@@ -973,9 +1022,11 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
                   />
                 </svg>
               </button>
-              <span className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900/95 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 -translate-x-1 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 z-20">
-                Tracking Timeline
-              </span>
+              {!showTrackingCard && (
+                <span className="pointer-events-none absolute left-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900/95 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 -translate-x-1 shadow-lg transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0 z-20">
+                  Tracking Timeline
+                </span>
+              )}
             </div>
           </div>
 
@@ -1028,17 +1079,17 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
                               {statusLabel}
                             </span>
                           </div>
-                          <div className="mt-1 text-xs font-medium text-slate-400">
-                            #{activeBus.plate}
+                          <div className="mt-1 text-xs font-medium text-slate-500">
+                            #{activeBus.id} • {activeBus.plate}
                           </div>
                         </div>
-                        <TruckMark />
+                        <BusMark />
                       </div>
 
                       <div className="mt-4 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
                         <div>
                           <div className="text-[10px] text-slate-400">
-                            Vehicle Name
+                            Vehicle Model
                           </div>
                           <div className="mt-0.5 truncate text-xs font-semibold text-slate-800">
                             {activeBus.model}
@@ -1046,18 +1097,18 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
                         </div>
                         <div>
                           <div className="text-[10px] text-slate-400">
-                            Insurance
+                            Tracker ID
                           </div>
                           <div className="mt-0.5 truncate text-xs font-semibold text-slate-800">
-                            {telemetry.insurance}
+                            {activeBus.tracker}
                           </div>
                         </div>
                         <div>
                           <div className="text-[10px] text-slate-400">
-                            Vehicle Code
+                            Route
                           </div>
                           <div className="mt-0.5 truncate text-xs font-semibold text-slate-800">
-                            {telemetry.vehicleCode}
+                            {activeBus.route}
                           </div>
                         </div>
                       </div>

@@ -133,7 +133,7 @@ export default function AdminDashboard({ user, onLogout }) {
       <div className="flex-1 flex flex-col md:flex-row">
         <aside
           className={`w-full shrink-0 bg-slate-900/40 border-b md:border-b-0 md:border-r border-slate-800/80 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            sidebarCollapsed ? 'md:w-[76px]' : 'md:w-72'
+            sidebarCollapsed ? 'md:w-[72px]' : 'md:w-72'
           }`}
         >
           <div
@@ -144,44 +144,17 @@ export default function AdminDashboard({ user, onLogout }) {
             }`}
           >
             <div className="overflow-hidden">
-              <div className="p-3 md:p-4 space-y-2">
+              <div className="p-3 md:p-3.5 space-y-2">
                 <div
-                  className={`flex items-center justify-between px-2 py-1.5 transition-all duration-300 ${
-                    sidebarCollapsed ? 'md:justify-center md:px-0' : ''
+                  className={`px-2 overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    sidebarCollapsed
+                      ? 'py-1.5 md:h-0 md:py-0 md:opacity-0'
+                      : 'py-1.5 opacity-100'
                   }`}
                 >
-                  <span
-                    className={`text-[11px] font-semibold tracking-wider text-slate-500 uppercase whitespace-nowrap overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      sidebarCollapsed
-                        ? 'md:max-w-0 md:opacity-0'
-                        : 'max-w-[220px] opacity-100'
-                    }`}
-                  >
+                  <span className="block text-[11px] font-semibold tracking-wider text-slate-500 uppercase whitespace-nowrap">
                     Administrative Core Modules
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setSidebarCollapsed((prev) => !prev)}
-                    className="hidden md:flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
-                    title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                    aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                  >
-                    <svg
-                      className={`w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        sidebarCollapsed ? 'rotate-180' : ''
-                      }`}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M15 19l-7-7 7-7"
-                      />
-                    </svg>
-                  </button>
                 </div>
 
                 {navItems.map((item) => {
@@ -196,8 +169,10 @@ export default function AdminDashboard({ user, onLogout }) {
                         setActiveTab(item.id);
                         setMobileNavOpen(false);
                       }}
-                      className={`w-full text-left p-3 rounded-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-center md:items-start border ${
-                        sidebarCollapsed ? 'md:justify-center md:gap-0' : 'gap-3'
+                      className={`w-full text-left rounded-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-center border ${
+                        sidebarCollapsed
+                          ? 'p-3 gap-3 md:w-11 md:h-11 md:mx-auto md:p-0 md:justify-center md:gap-0'
+                          : 'p-3 md:items-start gap-3'
                       } ${
                         isActive
                           ? 'bg-blue-600/15 border-blue-500/40 text-blue-400 shadow-lg shadow-blue-500/5'
@@ -205,9 +180,9 @@ export default function AdminDashboard({ user, onLogout }) {
                       }`}
                     >
                       <div
-                        className={`shrink-0 md:mt-0.5 transition-colors ${
-                          isActive ? 'text-blue-400' : 'text-slate-500'
-                        }`}
+                        className={`shrink-0 transition-colors ${
+                          sidebarCollapsed ? '' : 'md:mt-0.5'
+                        } ${isActive ? 'text-blue-400' : 'text-slate-500'}`}
                       >
                         <Icon className="w-5 h-5" />
                       </div>
@@ -238,10 +213,10 @@ export default function AdminDashboard({ user, onLogout }) {
           </div>
         </aside>
 
-        <main className="flex-1 p-6 overflow-y-auto">
+        <main className={`flex-1 overflow-y-auto ${activeTab === 'tracking' ? 'p-5' : 'p-6'}`}>
           {activeTab === 'tracking' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <div>
                   <h2 className="text-xl font-bold text-white">1. Live Map & Tracking</h2>
                   <p className="text-xs text-slate-400">Track Active Bus Locations & Speeds • Monitor Geofence & Emergency Alerts</p>
@@ -251,65 +226,79 @@ export default function AdminDashboard({ user, onLogout }) {
                 </span>
               </div>
 
-              <LiveTrackingMap
-                buses={buses}
-                selectedBusId={selectedBusId}
-                onSelectBus={setSelectedBusId}
-              />
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {alerts.map((alert) => (
-                  <div
-                    key={alert.id}
-                    className={`p-4 rounded-xl border flex items-start gap-3 ${
-                      alert.severity === 'warning'
-                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                        : 'bg-blue-500/10 border-blue-500/30 text-blue-200'
-                    }`}
-                  >
-                    <IconAlert className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <div className="text-sm font-semibold flex items-center justify-between">
-                        <span>{alert.type} - {alert.bus}</span>
-                        <span className="text-xs opacity-75">{alert.time}</span>
-                      </div>
-                      <p className="text-xs mt-1 opacity-90">{alert.message}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-                <div className="text-sm font-semibold text-white mb-4">Active Fleet Telemetry</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {buses.map((bus) => {
-                    const isSelected = bus.id === selectedBusId;
-                    return (
-                      <button
-                        key={bus.id}
-                        type="button"
-                        onClick={() => setSelectedBusId(bus.id)}
-                        className={`text-left bg-slate-950/70 border rounded-lg p-4 transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-blue-500/70 ring-1 ring-blue-500/40'
-                            : 'border-slate-800 hover:border-slate-700'
+              <div className="grid grid-cols-1 lg:grid-cols-[350px_1fr] xl:grid-cols-[380px_1fr] gap-4 items-start">
+                {/* Left Side: Alerts + Active Fleet Telemetry */}
+                <div className="space-y-4 lg:max-h-[calc(100vh-11.5rem)] lg:overflow-y-auto lg:pr-1">
+                  <div className="space-y-3">
+                    {alerts.map((alert) => (
+                      <div
+                        key={alert.id}
+                        className={`p-3.5 rounded-xl border flex items-start gap-3 ${
+                          alert.severity === 'warning'
+                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                            : 'bg-blue-500/10 border-blue-500/30 text-blue-200'
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-bold text-blue-400 text-sm">{bus.id}</span>
-                          <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-400">
-                            {bus.status}
-                          </span>
+                        <IconAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-semibold flex items-center justify-between gap-2">
+                            <span className="truncate">{alert.type} - {alert.bus}</span>
+                            <span className="text-[11px] opacity-75 shrink-0">{alert.time}</span>
+                          </div>
+                          <p className="text-xs mt-1 opacity-90">{alert.message}</p>
                         </div>
-                        <div className="text-xs text-slate-300 font-medium">{bus.plate} • {bus.model}</div>
-                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
-                          <div>Speed: <span className="font-mono text-white">{bus.speed} km/h</span></div>
-                          <div>GPS: <span className="font-mono text-slate-200">{bus.tracker}</span></div>
-                          <div className="col-span-2 text-slate-300 truncate">Route: {bus.route}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
+                    <div className="text-sm font-semibold text-white mb-3">Active Fleet Telemetry</div>
+                    <div className="grid grid-cols-1 gap-3">
+                      {buses.map((bus) => {
+                        const isSelected = bus.id === selectedBusId;
+                        return (
+                          <button
+                            key={bus.id}
+                            type="button"
+                            onClick={() => setSelectedBusId(bus.id)}
+                            className={`text-left bg-slate-950/70 border rounded-lg p-3.5 transition-all cursor-pointer ${
+                              isSelected
+                                ? 'border-blue-500/70 ring-1 ring-blue-500/40'
+                                : 'border-slate-800 hover:border-slate-700'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-1.5">
+                              <span className="font-bold text-blue-400 text-sm">{bus.id}</span>
+                              <span
+                                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                                  bus.status === 'In Service'
+                                    ? 'bg-emerald-500/20 text-emerald-400'
+                                    : 'bg-amber-500/20 text-amber-400'
+                                }`}
+                              >
+                                {bus.status}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-300 font-medium">{bus.plate} • {bus.model}</div>
+                            <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs text-slate-400">
+                              <div>Speed: <span className="font-mono text-white">{bus.speed} km/h</span></div>
+                              <div>GPS: <span className="font-mono text-slate-200">{bus.tracker}</span></div>
+                              <div className="col-span-2 text-slate-300 truncate">Route: {bus.route}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Side: Live Map */}
+                <div className="min-w-0">
+                  <LiveTrackingMap
+                    buses={buses}
+                    selectedBusId={selectedBusId}
+                    onSelectBus={setSelectedBusId}
+                  />
                 </div>
               </div>
             </div>
