@@ -10,11 +10,23 @@ import {
   IconAlert,
   IconRefresh,
 } from './Icons';
+import LiveTrackingMap from './LiveTrackingMap';
 
 export default function AdminDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('tracking');
+  const [selectedBusId, setSelectedBusId] = useState('BUS-101');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [lastSync, setLastSync] = useState(new Date().toLocaleTimeString());
   const [isSyncing, setIsSyncing] = useState(false);
+
+  const toggleSidebar = () => {
+    if (window.innerWidth < 768) {
+      setMobileNavOpen((prev) => !prev);
+    } else {
+      setSidebarCollapsed((prev) => !prev);
+    }
+  };
 
   const [buses, setBuses] = useState([
     { id: 'BUS-101', plate: 'VTI-8801', model: 'Volvo 9700', tracker: 'OBD-GPS-4412', status: 'In Service', speed: 42, driver: 'Arthur Pendelton', route: 'Campus Line Alpha' },
@@ -61,6 +73,27 @@ export default function AdminDashboard({ user, onLogout }) {
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
       <header className="h-16 border-b border-slate-800 bg-slate-900/60 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800/80 rounded-lg border border-transparent hover:border-slate-700/80 transition-colors cursor-pointer"
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.8}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M4 6h16M4 12h16M4 18h10"
+              />
+            </svg>
+          </button>
           <div className="p-2 bg-blue-600/20 text-blue-400 rounded-lg border border-blue-500/30">
             <IconShield className="w-5 h-5" />
           </div>
@@ -98,39 +131,111 @@ export default function AdminDashboard({ user, onLogout }) {
       </header>
 
       <div className="flex-1 flex flex-col md:flex-row">
-        <aside className="w-full md:w-72 bg-slate-900/40 border-r border-slate-800/80 p-4 space-y-2">
-          <div className="px-3 py-2 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-            Administrative Core Modules
-          </div>
-
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full text-left p-3 rounded-xl transition-all cursor-pointer flex items-start gap-3 border ${
-                  isActive
-                    ? 'bg-blue-600/15 border-blue-500/40 text-blue-400 shadow-lg shadow-blue-500/5'
-                    : 'bg-transparent border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
-                }`}
-              >
-                <div className={`mt-0.5 ${isActive ? 'text-blue-400' : 'text-slate-500'}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex-1 overflow-hidden">
-                  <div className={`text-sm font-semibold truncate ${isActive ? 'text-white' : 'text-slate-300'}`}>
-                    {item.label}
-                  </div>
-                  <div className="text-xs text-slate-500 truncate">{item.sub}</div>
-                  <span className="inline-block mt-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/50">
-                    {item.access}
+        <aside
+          className={`w-full shrink-0 bg-slate-900/40 border-b md:border-b-0 md:border-r border-slate-800/80 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            sidebarCollapsed ? 'md:w-[76px]' : 'md:w-72'
+          }`}
+        >
+          <div
+            className={`grid md:block transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              mobileNavOpen
+                ? 'grid-rows-[1fr] opacity-100'
+                : 'grid-rows-[0fr] opacity-0 md:opacity-100'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="p-3 md:p-4 space-y-2">
+                <div
+                  className={`flex items-center justify-between px-2 py-1.5 transition-all duration-300 ${
+                    sidebarCollapsed ? 'md:justify-center md:px-0' : ''
+                  }`}
+                >
+                  <span
+                    className={`text-[11px] font-semibold tracking-wider text-slate-500 uppercase whitespace-nowrap overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      sidebarCollapsed
+                        ? 'md:max-w-0 md:opacity-0'
+                        : 'max-w-[220px] opacity-100'
+                    }`}
+                  >
+                    Administrative Core Modules
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setSidebarCollapsed((prev) => !prev)}
+                    className="hidden md:flex items-center justify-center w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
+                    title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  >
+                    <svg
+                      className={`w-4 h-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        sidebarCollapsed ? 'rotate-180' : ''
+                      }`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M15 19l-7-7 7-7"
+                      />
+                    </svg>
+                  </button>
                 </div>
-              </button>
-            );
-          })}
+
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={sidebarCollapsed ? item.label : undefined}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`w-full text-left p-3 rounded-xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-center md:items-start border ${
+                        sidebarCollapsed ? 'md:justify-center md:gap-0' : 'gap-3'
+                      } ${
+                        isActive
+                          ? 'bg-blue-600/15 border-blue-500/40 text-blue-400 shadow-lg shadow-blue-500/5'
+                          : 'bg-transparent border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                      }`}
+                    >
+                      <div
+                        className={`shrink-0 md:mt-0.5 transition-colors ${
+                          isActive ? 'text-blue-400' : 'text-slate-500'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div
+                        className={`overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                          sidebarCollapsed
+                            ? 'flex-1 md:flex-none md:max-w-0 md:opacity-0'
+                            : 'flex-1 max-w-[220px] opacity-100'
+                        }`}
+                      >
+                        <div
+                          className={`text-sm font-semibold truncate ${
+                            isActive ? 'text-white' : 'text-slate-300'
+                          }`}
+                        >
+                          {item.label}
+                        </div>
+                        <div className="text-xs text-slate-500 truncate">{item.sub}</div>
+                        <span className="inline-block mt-1 text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800/80 text-slate-400 border border-slate-700/50 whitespace-nowrap">
+                          {item.access}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </aside>
 
         <main className="flex-1 p-6 overflow-y-auto">
@@ -145,6 +250,12 @@ export default function AdminDashboard({ user, onLogout }) {
                   Full Control Mode
                 </span>
               </div>
+
+              <LiveTrackingMap
+                buses={buses}
+                selectedBusId={selectedBusId}
+                onSelectBus={setSelectedBusId}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {alerts.map((alert) => (
@@ -171,22 +282,34 @@ export default function AdminDashboard({ user, onLogout }) {
               <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
                 <div className="text-sm font-semibold text-white mb-4">Active Fleet Telemetry</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {buses.map((bus) => (
-                    <div key={bus.id} className="bg-slate-950/70 border border-slate-800 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-blue-400 text-sm">{bus.id}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-400">
-                          {bus.status}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-300 font-medium">{bus.plate} • {bus.model}</div>
-                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
-                        <div>Speed: <span className="font-mono text-white">{bus.speed} km/h</span></div>
-                        <div>GPS: <span className="font-mono text-slate-200">{bus.tracker}</span></div>
-                        <div className="col-span-2 text-slate-300 truncate">Route: {bus.route}</div>
-                      </div>
-                    </div>
-                  ))}
+                  {buses.map((bus) => {
+                    const isSelected = bus.id === selectedBusId;
+                    return (
+                      <button
+                        key={bus.id}
+                        type="button"
+                        onClick={() => setSelectedBusId(bus.id)}
+                        className={`text-left bg-slate-950/70 border rounded-lg p-4 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-blue-500/70 ring-1 ring-blue-500/40'
+                            : 'border-slate-800 hover:border-slate-700'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-bold text-blue-400 text-sm">{bus.id}</span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-emerald-500/20 text-emerald-400">
+                            {bus.status}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-300 font-medium">{bus.plate} • {bus.model}</div>
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
+                          <div>Speed: <span className="font-mono text-white">{bus.speed} km/h</span></div>
+                          <div>GPS: <span className="font-mono text-slate-200">{bus.tracker}</span></div>
+                          <div className="col-span-2 text-slate-300 truncate">Route: {bus.route}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

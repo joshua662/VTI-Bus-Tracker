@@ -5,7 +5,11 @@ import AdminDashboard from "./components/AdminDashboard";
 import { useAuth } from "./hooks/useAuth";
 
 function AppContent() {
-  const { user, logout } = useAuth();
+  const { user, logout, loading } = useAuth();
+
+  if (loading) {
+    return <div className="min-h-screen bg-slate-950" />;
+  }
 
   return (
     <Routes>
