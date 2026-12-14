@@ -34,7 +34,7 @@ class AuthController extends Controller
             $validated['first_name'],
             $validated['last_name']
         );
-        $plainPassword = Str::password(12, true, true, true, false);
+        $plainPassword = Str::password(12, true, true, false, false);
 
         $fullName = trim(implode(' ', array_filter([
             $validated['first_name'],
@@ -95,12 +95,18 @@ class AuthController extends Controller
 
         $identifier = strtolower(trim($validated['username']));
         $password = $validated['password'];
+        $trimmedPassword = trim($password);
 
         $user = User::whereRaw('LOWER(username) = ?', [$identifier])
             ->orWhereRaw('LOWER(email) = ?', [$identifier])
             ->first();
 
-        if ($user && Hash::check($password, $user->password)) {
+        $passwordMatches = $user && (
+            Hash::check($password, $user->password)
+            || ($trimmedPassword !== $password && Hash::check($trimmedPassword, $user->password))
+        );
+
+        if ($passwordMatches) {
             return response()->json([
                 'user' => [
                     'id' => $user->id,
