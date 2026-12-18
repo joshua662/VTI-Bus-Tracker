@@ -44,7 +44,7 @@ body {
 
 .vti-live-map .maplibregl-map {
   position: absolute;
-  background: #e7eef2;
+  background: #ffffff;
   font-family: inherit;
 }
 
@@ -56,7 +56,7 @@ body {
 .vti-map-toolbar {
   position: absolute;
   inset: 14px 64px auto 14px;
-  z-index: 900;
+  z-index: 1050;
   display: flex;
   justify-content: space-between;
   pointer-events: none;
@@ -110,7 +110,7 @@ body {
 
 .vti-map-legend button[aria-pressed="true"] { background: #edf3f7; color: #193248; }
 .vti-map-legend button[aria-pressed="false"] { opacity: .6; text-decoration: line-through; }
-.vti-map-legend span { background: #005237; width: 9px; height: 9px; border-radius: 50%; }
+.vti-map-legend span { background: #305667; width: 9px; height: 9px; border-radius: 50%; }
 .vti-live-map .maplibregl-ctrl-attrib { font-size: 10px; }
 .vti-live-map .maplibregl-popup-content {
   padding: 12px 24px 12px 14px;
@@ -139,8 +139,8 @@ body {
 .vti-city .vti-map-group { border-radius: 8px; }
 .vti-city .vti-map-group button { border-radius: 5px; color: #303b36; }
 .vti-city .vti-map-group .vti-city-reset,
-.vti-city .vti-map-group button[aria-pressed="true"] { background: #00452f; color: white; }
-.vti-city .vti-map-legend button[aria-pressed="true"] { background: #edf2ef; color: #00452f; }
+.vti-city .vti-map-group button[aria-pressed="true"] { background: #305667; color: white; }
+.vti-city .vti-map-legend button[aria-pressed="true"] { background: #e9eff1; color: #305667; }
 
 @container (max-width: 480px) {
   .vti-map-group button { padding: 0 6px; font-size: 11px; gap: 4px; }
@@ -188,3 +188,16 @@ body {
   pointer-events: none;
 }
 
+.vti-map-group .vti-perspective { min-width: 32px; }
+.vti-map-group .vti-perspective svg { display: block; }
+
+.vti-city .vti-map-group,
+.vti-city .vti-panel-tools button,
+.vti-city .vti-map-tools > button,
+.vti-city .vti-zoom {
+  border: 1px solid #d6dadd;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 3px 10px #263d4e12, 0 1px 2px #263d4e09;
+}
+.vti-city .vti-map-tools button { color: #305667; }
+.vti-city .vti-map-tools button:hover { background-color: #edf2f4; }

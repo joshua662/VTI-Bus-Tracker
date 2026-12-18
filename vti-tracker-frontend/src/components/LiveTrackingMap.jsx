@@ -1,265 +1,18 @@
-import { downloadMap } from "./downloadMap";
+import { addPlaceLabels, showPlaces } from "./panayPlaces";
+import { downloadMap, resolutionRatio } from "./downloadMap";
 import { reserveLabelSpace } from "./labelClearance";
-import { applyCityStyle } from "./cityStyle";
+import { applyCityStyle, showArchitecture } from "./cityStyle";
 import { fitPanay, isolatePanay } from "./panay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ceresCoach from "../assets/ceres-coach.svg";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-const PANAY_POIS = [
-  // Terminals (each city / province)
-  {
-    type: "terminal",
-    name: "Iloilo City Tagbak / Ceres Terminal",
-    province: "Iloilo",
-    coords: [10.7545, 122.5872],
-  },
-  {
-    type: "terminal",
-    name: "Ungka ITGSI Terminal (Pavia)",
-    province: "Iloilo",
-    coords: [10.7748, 122.5432],
-  },
-  {
-    type: "terminal",
-    name: "Passi City Integrated Terminal",
-    province: "Iloilo",
-    coords: [11.1088, 122.6422],
-  },
-  {
-    type: "terminal",
-    name: "Roxas City Integrated Terminal",
-    province: "Capiz",
-    coords: [11.5853, 122.7511],
-  },
-  {
-    type: "terminal",
-    name: "Kalibo Transport Terminal",
-    province: "Aklan",
-    coords: [11.7061, 122.3649],
-  },
-  {
-    type: "terminal",
-    name: "Caticlan Jetty Port Terminal",
-    province: "Aklan",
-    coords: [11.9308, 121.9531],
-  },
-  {
-    type: "terminal",
-    name: "San Jose de Buenavista Terminal",
-    province: "Antique",
-    coords: [10.745, 121.941],
-  },
-
-  // Bus Stops
-  {
-    type: "stop",
-    name: "Pototan Public Bus Stop",
-    province: "Iloilo",
-    coords: [10.945, 122.635],
-  },
-  {
-    type: "stop",
-    name: "Dumarao Highway Bus Stop",
-    province: "Capiz",
-    coords: [11.265, 122.688],
-  },
-  {
-    type: "stop",
-    name: "Dao Public Market Stop",
-    province: "Capiz",
-    coords: [11.3917, 122.685],
-  },
-  {
-    type: "stop",
-    name: "Ivisan Stopover",
-    province: "Capiz",
-    coords: [11.5225, 122.6889],
-  },
-  {
-    type: "stop",
-    name: "Ibajay Town Plaza Stop",
-    province: "Aklan",
-    coords: [11.8219, 122.1636],
-  },
-  {
-    type: "stop",
-    name: "Patnongon Coastal Stop",
-    province: "Antique",
-    coords: [10.913, 121.994],
-  },
-
-  // School Zones
-  {
-    type: "school",
-    name: "UP Visayas / WVSU School Zone",
-    province: "Iloilo City",
-    coords: [10.7138, 122.5625],
-  },
-  {
-    type: "school",
-    name: "Central Philippine University (CPU)",
-    province: "Iloilo City",
-    coords: [10.7308, 122.5488],
-  },
-  {
-    type: "school",
-    name: "Capiz State University (CapSU)",
-    province: "Roxas City",
-    coords: [11.5806, 122.7548],
-  },
-  {
-    type: "school",
-    name: "Aklan State University (ASU)",
-    province: "Banga, Aklan",
-    coords: [11.6368, 122.3335],
-  },
-  {
-    type: "school",
-    name: "University of Antique (UA)",
-    province: "Sibalom, Antique",
-    coords: [10.7885, 122.0155],
-  },
-
-  // Major Rivers
-  {
-    type: "river",
-    name: "Iloilo River",
-    province: "Iloilo City",
-    coords: [10.7015, 122.556],
-  },
-  {
-    type: "river",
-    name: "Jalaur River",
-    province: "Iloilo",
-    coords: [10.985, 122.675],
-  },
-  {
-    type: "river",
-    name: "Panay River",
-    province: "Capiz",
-    coords: [11.495, 122.735],
-  },
-  {
-    type: "river",
-    name: "Aklan River",
-    province: "Aklan",
-    coords: [11.685, 122.355],
-  },
-  {
-    type: "river",
-    name: "Sibalom River",
-    province: "Antique",
-    coords: [10.795, 121.995],
-  },
-];
-
 // fitPanay sets the final position from the available screen space before paint.
 const ISLAND_VIEW = { center: [122.5, 11.17], zoom: 7, pitch: 45, bearing: 0 };
-const STREET_PITCH = 56;
 
 // Telemetry uses latitude first, while GeoJSON uses longitude first.
 const lngLat = ([lat, lng]) => [lng, lat];
-const hdRatio = () => Math.min(3, Math.max(2, window.devicePixelRatio));
-
-function addPlaceLabels(map) {
-  // Reveal local details sooner.
-  const earlierLabels = {
-    poi_r1: 13,
-    poi_r7: 16,
-    poi_r20: 18,
-    "highway-name-major": 11,
-    "highway-name-minor": 13,
-    "highway-name-path": 15,
-  };
-  for (const layer of map.getStyle().layers) {
-    if (!layer.layout?.["text-field"]) continue;
-    if (layer.id.startsWith("poi_r") && layer.filter) {
-      // The dedicated transit layer already labels these features.
-      map.setFilter(layer.id, ["all", layer.filter,
-        ["match", ["get", "class"], ["airport", "bus", "rail"], false, true]]);
-    }
-    const minZoom = earlierLabels[layer.id];
-    if (minZoom) map.setLayerZoomRange(layer.id, minZoom, layer.maxzoom ?? 24);
-    const source = layer["source-layer"];
-    if (!["place", "poi", "transportation_name"].includes(source)) continue;
-    if (layer.id.includes("shield")) continue;
-    map.setLayoutProperty(layer.id, "text-field", ["coalesce", ["get", "name"], ["get", "name_en"]]);
-    map.setPaintProperty(layer.id, "text-halo-color", "#ffffff");
-    map.setPaintProperty(layer.id, "text-halo-width", 1.5);
-    if (source === "transportation_name") {
-      map.setLayoutProperty(layer.id, "text-pitch-alignment", "viewport");
-      map.setLayoutProperty(layer.id, "text-size", ["interpolate", ["linear"], ["zoom"], 13, 11, 17, 13, 19, 15]);
-    }
-  }
-
-  map.addSource("panay-places", {
-    type: "geojson",
-    data: {
-      type: "FeatureCollection",
-      features: PANAY_POIS.map(({ coords, type, name, province }) => ({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: lngLat(coords) },
-        properties: { type, name, province },
-      })),
-    },
-  });
-  map.addLayer({
-    id: "place-dots",
-    type: "circle",
-    source: "panay-places",
-    paint: {
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3, 13, 6],
-      "circle-color": "#005237",
-      "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": 2,
-    },
-  }, map.getLayer("label_town") ? "label_town" : undefined);
-  map.addLayer({
-    id: "place-names",
-    minzoom: 8,
-    type: "symbol",
-    source: "panay-places",
-    layout: {
-      "text-field": ["get", "name"],
-      "text-font": ["Noto Sans Bold"],
-      "text-size": ["interpolate", ["linear"], ["zoom"], 8, 11, 15, 14],
-      "text-max-width": 13,
-      "text-variable-anchor": ["top", "bottom", "left", "right"],
-      "text-radial-offset": 1.05,
-      "text-padding": 4,
-      "text-pitch-alignment": "viewport",
-      "symbol-sort-key": ["match", ["get", "type"], "terminal", 0, "stop", 1, 2],
-    },
-    paint: {
-      "text-color": "#005237",
-      "text-halo-color": "#ffffff",
-      "text-halo-width": 2,
-    },
-  }, map.getLayer("label_town") ? "label_town" : undefined);
-  const popup = new maplibregl.Popup({ offset: 10, className: "text-slate-800" });
-  const targets = ["place-dots", "place-names", "label_city", "label_town", "label_village"]
-    .filter((id) => map.getLayer(id));
-  map.on("click", targets, ({ features }) => {
-    const feature = features.find((item) => item.source === "panay-places") || features[0];
-    const { properties, geometry } = feature;
-    if (geometry.type !== "Point") return;
-    if (map.getZoom() < 15) {
-      map.flyTo({
-        center: geometry.coordinates,
-        zoom: 17,
-        pitch: map.getPitch() > 0 ? STREET_PITCH : 0,
-        duration: 1100,
-      });
-    }
-    if (feature.source !== "panay-places") return;
-    popup.setLngLat(geometry.coordinates)
-      .setText(properties.name + " · " + properties.province)
-      .addTo(map);
-  });
-  return popup;
-}
 
 function fitRoute(map, coords) {
   const bounds = new maplibregl.LngLatBounds();
@@ -610,14 +363,13 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
   const mapContainerRef = useRef(null);
   const overlayRef = useRef(null);
   const mapInstanceRef = useRef(null);
-  const popupRef = useRef(null);
 
   const [panelTab, setPanelTab] = useState("tracking");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [is3D, setIs3D] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
-  const [hd, setHd] = useState(true);
+  const [fourK, setFourK] = useState(false);
   const [mapError, setMapError] = useState("");
   const [mapLoading, setMapLoading] = useState(true);
   const [showDriverCard, setShowDriverCard] = useState(false);
@@ -688,7 +440,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
         minZoom: 6,
         maxZoom: 19,
         canvasContextAttributes: { antialias: true },
-        pixelRatio: hdRatio(),
+        pixelRatio: resolutionRatio(mapContainerRef.current, false),
         renderWorldCopies: false,
         crossSourceCollisions: true,
         fadeDuration: 0,
@@ -704,26 +456,23 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     }, 20000);
     map.once("load", () => {
       clearTimeout(timeout);
-      popupRef.current = addPlaceLabels(map);
+      addPlaceLabels(map);
       applyCityStyle(map);
+      showArchitecture(map, map.getPitch() > 0);
       isolatePanay(map);
       reserveLabelSpace(map);
       setMapError("");
       setMapLoading(false);
     });
-    map.on("pitchend", () => setIs3D(map.getPitch() > 0));
+    map.on("pitchend", () => {
+      const tilted = map.getPitch() > 0;
+      setIs3D(tilted);
+      showArchitecture(map, tilted);
+    });
     map.setVerticalFieldOfView(9);
     fitPanay(map, { reset: true });
-    const observer = new ResizeObserver(() => {
-      map.resize();
-      fitPanay(map);
-    });
-    observer.observe(mapContainerRef.current);
     return () => {
       clearTimeout(timeout);
-      observer.disconnect();
-      popupRef.current?.remove();
-      popupRef.current = null;
       map.remove();
       mapInstanceRef.current = null;
     };
@@ -731,20 +480,28 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
 
   useEffect(() => {
     const map = mapInstanceRef.current;
+    if (!map || saving) return;
+    const container = map.getContainer();
+    function resize() {
+      if (!container.clientWidth || !container.clientHeight) return;
+      const ratio = resolutionRatio(container, fourK);
+      if (ratio !== map.getPixelRatio()) map.setPixelRatio(ratio);
+      else map.resize();
+      fitPanay(map);
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(container.parentElement);
+    return () => observer.disconnect();
+  }, [fourK, saving]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
     if (!map || mapLoading) return;
-    popupRef.current?.remove();
-    const visible = Object.keys(activeLayers).filter((type) => activeLayers[type]);
-    const filter = ["all",
-      ["in", ["get", "type"], ["literal", visible]],
-      [">=", ["zoom"], ["match", ["get", "type"], "school", 10, "river", 9, 0]],
-    ];
-    map.setFilter("place-dots", filter);
-    map.setFilter("place-names", filter);
+    showPlaces(map, activeLayers);
   }, [activeLayers, mapLoading]);
 
   const showPanay = () => {
     const map = mapInstanceRef.current;
-    popupRef.current?.remove();
     if (map) fitPanay(map, { reset: true, animate: true });
   };
 
@@ -774,10 +531,10 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
 
   return (
     <div
-      className={`vti-live-map vti-city overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-sky-200 via-blue-100 to-slate-200 shadow-2xl ${
+      className={`vti-live-map vti-city overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${
         isFullscreen
           ? "fixed inset-4 z-[9999]"
-          : "relative h-[calc(100vh-14rem)] min-h-[480px]"
+          : "relative h-[calc(100vh-12rem)] min-h-[480px]"
       }`}
     >
       <div ref={mapContainerRef} className="absolute inset-0 z-0" />
@@ -786,7 +543,6 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
           {mapError}
         </div>
       )}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-sky-900/15 to-transparent z-[500]" />
       {/* Initial Map Loading Overlay (transparent glass backdrop) */}
       <div
         aria-hidden={!mapLoading || !!mapError}
@@ -815,20 +571,21 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
           </button>
         </div>
         <div className="vti-map-group" role="group" aria-label="Display">
-          <button type="button" aria-pressed={is3D}
+          <button type="button" aria-label="4K resolution" aria-pressed={fourK}
+            disabled={saving || !!mapError}
+            title={fourK ? "Switch to HD resolution" : "Switch to 4K resolution"}
+            onClick={() => setFourK((enabled) => !enabled)}>
+            4K
+          </button>
+          <button type="button" aria-pressed={is3D} aria-label="3D buildings"
+            className="vti-perspective" disabled={saving || mapLoading || !!mapError}
             title={is3D ? "Switch to 2D flat view" : "Switch to 3D perspective view"}
             onClick={() => {
               if (mapInstanceRef.current) fitPanay(mapInstanceRef.current, { threeD: !is3D, animate: true });
             }}>
-            {is3D ? "3D" : "2D"}
-          </button>
-          <button type="button" aria-pressed={hd}
-            title={hd ? "Switch to standard resolution" : "Switch to high resolution"}
-            onClick={() => {
-              mapInstanceRef.current?.setPixelRatio(hd ? 1 : hdRatio());
-              setHd(!hd);
-            }}>
-            {hd ? "HD" : "SD"}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5m-9 5v10" />
+            </svg>
           </button>
         </div>
       </div>
@@ -842,8 +599,8 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
             </button>
           ))}
       </div>
-      {saving && <div role="status" className="absolute inset-0 z-[1150] grid cursor-wait place-items-center">
-        <span className="rounded-lg bg-white px-4 py-2 text-sm text-slate-900 shadow">Saving high-resolution map…</span>
+      {saving && <div role="status" className="absolute inset-0 z-[1150] grid cursor-wait place-items-center bg-slate-950/60 backdrop-blur-sm">
+        <span className="rounded-lg bg-white px-4 py-2 text-sm text-slate-900 shadow">Saving 4K map…</span>
       </div>}
       {saveError && <div role="alert" className="absolute bottom-32 left-4 z-[1100] rounded-lg bg-white p-3 text-sm text-slate-900 shadow">
         Couldn’t export the map. Wait for tiles to load and try again.
@@ -1253,7 +1010,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
           </button>
           <button type="button" onClick={saveImage}
             disabled={saving || mapLoading || !!mapError}
-            title="Download high-resolution map (PNG)"
+            title="Download 4K map (3840 × 2160 PNG)"
             className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-emerald-900 shadow-md hover:bg-slate-50 disabled:cursor-wait">
             {saving ? <span role="status" aria-label="Saving map" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> :
               <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

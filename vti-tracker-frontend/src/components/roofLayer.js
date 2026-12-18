@@ -1,44 +1,24 @@
+import { createProgram, localMatrix } from "./mapMesh";
 import { buildRoofs } from "./roofGeometry";
 
-function createProgram(gl) {
-  const program = gl.createProgram();
-  const compile = (type, code) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, code);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-    gl.deleteShader(shader);
-  };
-  compile(gl.VERTEX_SHADER, `#version 300 es
+const vertexShader = `#version 300 es
     layout(location = 0) in vec4 vertex;
     uniform mat4 camera;
     out float shade;
     void main() {
       gl_Position = camera * vec4(vertex.xyz, 1.0);
       shade = vertex.w;
-    }`);
-  compile(gl.FRAGMENT_SHADER, `#version 300 es
+    }`;
+const fragmentShader = `#version 300 es
     precision highp float;
     in float shade;
     out vec4 color;
-    void main() { color = vec4(vec3(shade), 1.0); }`);
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
-  console.warn("Roof details unavailable", gl.getProgramInfoLog(program));
-  gl.deleteProgram(program);
-  return null;
-}
-
-// Keep the mesh close to a local origin. Uploading global Mercator positions
-// directly as 32-bit floats would make roof edges jump at street zoom.
-function localMatrix(matrix, { origin, unit }) {
-  const local = new Float32Array(16);
-  for (let i = 0; i < 12; i++) local[i] = matrix[i] * unit;
-  for (let i = 0; i < 4; i++) {
-    local[i + 12] = matrix[i + 12] + matrix[i] * origin.x + matrix[i + 4] * origin.y;
-  }
-  return local;
-}
+    void main() {
+      vec3 surface = mix(vec3(0.14, 0.24, 0.31), vec3(1.0, 0.965, 0.91), clamp((shade - 0.18) / 0.82, 0.0, 1.0));
+      if (shade < 0.0) surface = -shade * vec3(0.94, 0.35, 0.24);
+      if (shade > 1.0) surface = (shade / 2.6) * vec3(1.0, 0.78, 0.13);
+      color = vec4(surface, 1.0);
+    }`;
 
 export function roofLayer(building) {
   let map, program, buffer, vao, camera, mesh;
@@ -54,7 +34,7 @@ export function roofLayer(building) {
     renderingMode: "3d",
     onAdd(instance, gl) {
       map = instance;
-      program = createProgram(gl);
+      program = createProgram(gl, vertexShader, fragmentShader);
       if (!program) return;
       camera = gl.getUniformLocation(program, "camera");
       buffer = gl.createBuffer();
@@ -68,7 +48,7 @@ export function roofLayer(building) {
       map.on("sourcedata", onData);
     },
     render(gl, { defaultProjectionData }) {
-      if (!program || map.getZoom() < 16) return;
+      if (!program || map.getPitch() === 0 || map.getZoom() < 16) return;
       if (dirty && !map.isMoving()) {
         const { origin, unit, data } = buildRoofs(map, building.source, building["source-layer"]);
         mesh = { origin, unit, count: data.length / 4 };

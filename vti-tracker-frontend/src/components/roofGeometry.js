@@ -1,3 +1,6 @@
+import { addTrees } from "./trees";
+import { addTerminals } from "./terminals";
+import { addLandmarks } from "./landmarks";
 import { MercatorCoordinate } from "maplibre-gl";
 
 // Architectural accents only. The vector tiles supply footprints and heights,
@@ -148,5 +151,8 @@ export function buildRoofs(map, source, sourceLayer) {
       addRoof(vertices, ring, height, polygon.length > 1);
     }
   }
+  addLandmarks(vertices, bounds, origin, unit);
+  addTerminals(vertices, bounds, origin, unit);
+  addTrees(vertices, bounds, origin, unit);
   return { origin, unit, data: new Float32Array(vertices) };
 }
