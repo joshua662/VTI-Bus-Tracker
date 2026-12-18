@@ -107,6 +107,12 @@ class AuthController extends Controller
         );
 
         if ($passwordMatches) {
+            if ($request->hasSession()) {
+                auth()->login($user);
+                $request->session()->forget('local_demo');
+                $request->session()->regenerate();
+            }
+
             return response()->json([
                 'user' => [
                     'id' => $user->id,
@@ -120,6 +126,12 @@ class AuthController extends Controller
         }
 
         if (($identifier === 'admin' || $identifier === 'admin@vti.edu') && $password === 'admin123') {
+            if ($request->hasSession()) {
+                abort_unless(app()->environment('local'), 401);
+                $request->session()->put('local_demo', true);
+                $request->session()->regenerate();
+            }
+
             return response()->json([
                 'user' => [
                     'username' => 'admin',

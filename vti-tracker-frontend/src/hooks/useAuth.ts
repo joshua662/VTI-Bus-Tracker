@@ -1,3 +1,4 @@
+import api from '../adminApi';
 import { useState, useEffect } from "react";
 import axios from "axios";
 
@@ -20,7 +21,8 @@ export function useAuth() {
   }, []);
 
   const login = async (username, password) => {
-    const response = await axios.post(`${API_BASE_URL}/api/login`, {
+    await api.get('/csrf-cookie');
+    const response = await api.post('/admin/login', {
       username: username.trim(),
       password,
     });
@@ -35,6 +37,7 @@ export function useAuth() {
   };
 
   const logout = () => {
+    api.post('/logout').catch(() => console.warn('Server session could not be closed.'));
     setUser(null);
     localStorage.removeItem("vti_admin_user");
   };

@@ -1,3 +1,5 @@
+import FleetManagement from './FleetManagement';
+import api from '../adminApi';
 import React, { useState } from 'react';
 import {
   IconMap,
@@ -64,12 +66,30 @@ export default function AdminDashboard({ user, onLogout }) {
     }
   };
 
-  const [buses] = useState([
-    { id: 'BUS-101', plate: 'VTI-8801', model: 'Volvo 9700', tracker: 'OBD-GPS-4412', status: 'In Service', speed: 42, driver: 'Arthur Pendelton', route: 'Campus Line Alpha' },
-    { id: 'BUS-102', plate: 'VTI-8802', model: 'Scania Touring', tracker: 'OBD-GPS-9921', status: 'In Service', speed: 38, driver: 'Elena Rostova', route: 'Express Downtown' },
-    { id: 'BUS-103', plate: 'VTI-8803', model: 'Mercedes Tourismo', tracker: 'OBD-GPS-1092', status: 'Maintenance', speed: 0, driver: 'Unassigned', route: 'Unassigned' },
-    { id: 'BUS-104', plate: 'VTI-8804', model: 'MAN Lion\'s Coach', tracker: 'OBD-GPS-7734', status: 'In Service', speed: 55, driver: 'Marcus Kane', route: 'Northlink Shuttle' },
-  ]);
+  const [buses, setBuses] = useState([]);
+  const [fleetState, setFleetState] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
+
+  React.useEffect(() => {
+    const controller = new AbortController();
+    api.get('/fleet', { signal: controller.signal }).then(({ data }) => {
+      if (!Array.isArray(data)) throw new Error('Invalid fleet data');
+      setBuses(data);
+      setFleetState(data.length ? 'ready' : 'empty');
+    }).catch(error => {
+      if (!controller.signal.aborted) setFleetState(error.response?.status === 401 ? 'expired' : 'error');
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const fleetNotice = fleetState !== 'ready' && (
+    <div role="status" className="text-sm text-[#394f5b] p-3 bg-white rounded-lg">
+      {fleetState === 'loading' && 'Loading fleet...'}
+      {fleetState === 'empty' && 'No vehicles found.'}
+      {fleetState === 'expired' && <>Please <button className="underline cursor-pointer" onClick={onLogout}>sign in again</button> to load the fleet.</>}
+      {fleetState === 'error' && <>Could not load the fleet. <button className="underline cursor-pointer" onClick={() => { setFleetState('loading'); setAttempt(n => n + 1); }}>Retry</button></>}
+    </div>
+  );
 
   const [alerts] = useState([
     { id: 1, type: 'Speed Violation', bus: 'BUS-104', message: 'Exceeded 50 km/h in Campus Zone', time: '2 mins ago', severity: 'warning' },
@@ -286,6 +306,7 @@ export default function AdminDashboard({ user, onLogout }) {
                   <div className="bg-white border border-[#d8d8d3] rounded-xl p-3">
                     <div className="text-sm font-semibold text-[#203440] mb-2.5">Active Fleet Telemetry</div>
                     <div className="grid grid-cols-1 gap-2">
+                      {fleetNotice}
                       {buses.map((bus) => {
                         const isSelected = bus.id === selectedBusId;
                         return (
@@ -313,7 +334,7 @@ export default function AdminDashboard({ user, onLogout }) {
                             </div>
                             <div className="text-xs text-[#394f5b] font-medium">{bus.plate} • {bus.model}</div>
                             <div className="mt-1.5 grid grid-cols-2 gap-1 text-xs text-[#586b75]">
-                              <div>Speed: <span className="font-mono text-[#203440]">{bus.speed} km/h</span></div>
+                              <div>Speed: <span className="font-mono text-[#203440]">{bus.status === 'In Service' ? bus.speed : 0} km/h</span></div>
                               <div>GPS: <span className="font-mono text-[#284252]">{bus.tracker}</span></div>
                               <div className="col-span-2 text-[#394f5b] truncate">Route: {bus.route}</div>
                             </div>
@@ -339,31 +360,7 @@ export default function AdminDashboard({ user, onLogout }) {
           )}
 
           {activeTab === 'fleet' && (
-            <div className="space-y-6">
-              <h2 className="text-xl font-bold text-[#203440]">2. Fleet Management</h2>
-              <div className="bg-white border border-[#d8d8d3] rounded-xl p-4">
-                <table className="w-full text-left text-xs">
-                  <thead className="text-[#586b75] font-semibold border-b border-[#d8d8d3] uppercase">
-                    <tr>
-                      <th className="p-3">Bus ID</th>
-                      <th className="p-3">Plate & Model</th>
-                      <th className="p-3">Paired GPS</th>
-                      <th className="p-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800">
-                    {buses.map((bus) => (
-                      <tr key={bus.id}>
-                        <td className="p-3 font-bold text-[#203440]">{bus.id}</td>
-                        <td className="p-3 text-[#394f5b]">{bus.plate} ({bus.model})</td>
-                        <td className="p-3 font-mono text-[#305667]">{bus.tracker}</td>
-                        <td className="p-3 text-[#225c51]">{bus.status}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <FleetManagement buses={buses} setBuses={setBuses} notice={fleetNotice} onLogout={onLogout} />
           )}
 
           {activeTab === 'routes' && (
