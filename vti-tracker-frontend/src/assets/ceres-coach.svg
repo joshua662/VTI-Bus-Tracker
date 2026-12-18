@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 166">
+  <defs>
+    <linearGradient id="body" x2="0" y2="1">
+      <stop stop-color="#bfc5cb"/>
+      <stop offset=".09" stop-color="#fff"/>
+      <stop offset=".62" stop-color="#fcfcfa"/>
+      <stop offset=".9" stop-color="#dedfe0"/>
+      <stop offset="1" stop-color="#92989e"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".12" y2="1">
+      <stop stop-color="#111a21"/>
+      <stop offset=".36" stop-color="#45525f"/>
+      <stop offset=".45" stop-color="#34414d"/>
+      <stop offset="1" stop-color="#111820"/>
+    </linearGradient>
+    <radialGradient id="rim">
+      <stop stop-color="#f9fafb"/>
+      <stop offset=".35" stop-color="#7c838c"/>
+      <stop offset=".66" stop-color="#d2d6da"/>
+      <stop offset=".81" stop-color="#73797f"/>
+      <stop offset="1" stop-color="#f5f6f8"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-opacity=".55"/>
+      <stop offset="1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="wheel">
+      <circle r="20" fill="#17181c"/>
+      <circle r="16" fill="none" stroke="#303339" stroke-width="2"/>
+      <circle r="12" fill="url(#rim)"/>
+      <circle r="8" fill="none" stroke="#353841" stroke-width="3" stroke-dasharray="3.14 3.14"/>
+      <circle r="4" fill="#adb2b6"/>
+    </g>
+  </defs>
+  <ellipse cx="210" cy="144" rx="210" ry="10" fill="url(#shadow)"/>
+  <path fill="#27292b" d="M26 109h366v19H26z"/>
+  <path fill="#dadde0" stroke="#aeb5bc" d="M129 23l13-8h144l14 8z"/>
+  <path fill="url(#body)" stroke="#959da5" stroke-width="1.5"
+    d="M19 118V83l9-44Q32 22 50 22h331q18 0 18 17v78q0 8-9 8h-49a23 23 0 0 0-46 0H117a23 23 0 0 0-46 0H26q-7 0-7-7Z"/>
+  <path fill="url(#glass)" stroke="#151b20" stroke-width="3"
+    d="M22 82l9-43q3-10 14-10h332q12 0 12 11v31H83L61 83z"/>
+  <path fill="#fff" opacity=".1" d="M69 31h106l-42 38H44zm198 0h64l-34 38h-76z"/>
+  <path stroke="#111820" stroke-width="4" d="M49 29v54m31-54v43m43-43v42m43-42v42m43-42v42m43-42v42m43-42v42m43-42v42m39-42v42"/>
+  <path fill="#ffca16" d="M20 96h80q41 0 63 11c57 27 126-35 235-33v26c-96-7-131 31-234 15L20 106Z"/>
+  <path fill="#ce262d" d="M20 106h87c89 0 65 36 199-6-112 48-128 13-200 12l-86-2z"/>
+  <path stroke="#717780" fill="none" opacity=".6" d="M51 84v39m85-19v19m48-19v19m48-19v19m47-19v19m73-24v24m8-16h31m-31 4h31m-31 4h31"/>
+  <text x="144" y="98" font-family="Arial, sans-serif" font-size="27" font-style="italic" font-weight="900" letter-spacing="2" fill="#b71c25">CERES</text>
+  <path d="M37 37H17l-4 15" fill="none" stroke="#21262b" stroke-width="4"/>
+  <rect x="9" y="47" width="9" height="18" rx="4" fill="#24272a"/>
+  <path fill="#fff" stroke="#90969b" d="M20 99l15 3-4 6H20z"/>
+  <path fill="#be1527" d="M392 81h7v21h-7z"/>
+  <path stroke="#535960" stroke-width="4" d="M19 118h17m346 3h15"/>
+  <use href="#wheel" x="94" y="125"/>
+  <use href="#wheel" x="318" y="125"/>
+</svg>

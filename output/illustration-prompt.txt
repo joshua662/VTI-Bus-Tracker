@@ -1,0 +1,3 @@
+Built-in ImageGen · illustrated-city.png
+
+Restore the supplied isometric city map as a high-resolution architectural illustration. Preserve the exact framing, building footprints, twin towers in the center, city blocks, streets, river, two steel arch bridges, barges, trees, tiny vehicles, and positions of all seven labels. Remove only the browser and menu bars, filling those areas with matching city details. Keep the precise grayscale architectural linework, soft shadows and dark green lettering. Retain the exact text “FOUNDATION”, “FINANCIAL SERVICES”, “AFFILIATES”, “HEALTH & WELLNESS”, “DISTRIBUTION & MARKETING”, “TAO COMMUNITY” and “RESOURCES”. No additional labels. Maximize resolution and crisp fine detail.

@@ -10,7 +10,7 @@ import {
   IconAlert,
   IconRefresh,
 } from './Icons';
-import LiveTrackingMap from './LiveTrackingMap';
+const LiveTrackingMap = React.lazy(() => import('./LiveTrackingMap'));
 
 export default function AdminDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('tracking');
@@ -28,7 +28,7 @@ export default function AdminDashboard({ user, onLogout }) {
     }
   };
 
-  const [buses, setBuses] = useState([
+  const [buses] = useState([
     { id: 'BUS-101', plate: 'VTI-8801', model: 'Volvo 9700', tracker: 'OBD-GPS-4412', status: 'In Service', speed: 42, driver: 'Arthur Pendelton', route: 'Campus Line Alpha' },
     { id: 'BUS-102', plate: 'VTI-8802', model: 'Scania Touring', tracker: 'OBD-GPS-9921', status: 'In Service', speed: 38, driver: 'Elena Rostova', route: 'Express Downtown' },
     { id: 'BUS-103', plate: 'VTI-8803', model: 'Mercedes Tourismo', tracker: 'OBD-GPS-1092', status: 'Maintenance', speed: 0, driver: 'Unassigned', route: 'Unassigned' },
@@ -294,11 +294,13 @@ export default function AdminDashboard({ user, onLogout }) {
 
                 {/* Right Side: Live Map */}
                 <div className="min-w-0">
-                  <LiveTrackingMap
-                    buses={buses}
-                    selectedBusId={selectedBusId}
-                    onSelectBus={setSelectedBusId}
-                  />
+                  <React.Suspense fallback={<div className="grid min-h-[480px] place-items-center text-slate-400">Loading map…</div>}>
+                    <LiveTrackingMap
+                      buses={buses}
+                      selectedBusId={selectedBusId}
+                      onSelectBus={setSelectedBusId}
+                    />
+                  </React.Suspense>
                 </div>
               </div>
             </div>
