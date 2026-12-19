@@ -29,7 +29,6 @@ const AdminLogin = () => {
     const [registrationOpen, setRegistrationOpen] = useState(false);
     const [registrationSuccessOpen, setRegistrationSuccessOpen] = useState(false);
     const [registeredEmail, setRegisteredEmail] = useState("");
-    const [registrationSuccessMessage, setRegistrationSuccessMessage] = useState("");
     const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
     const [loginLoading, setLoginLoading] = useState(false);
     const [registerLoading, setRegisterLoading] = useState(false);
@@ -101,7 +100,7 @@ const AdminLogin = () => {
         const submittedEmail = form.email.trim();
 
         try {
-            const res = await register({
+            await register({
                 first_name: form.first_name.trim(),
                 middle_name: form.middle_name?.trim() || undefined,
                 last_name: form.last_name.trim(),
@@ -111,9 +110,6 @@ const AdminLogin = () => {
             });
             setForm(emptyForm());
             setRegisteredEmail(submittedEmail);
-            setRegistrationSuccessMessage(
-                (res as { data?: { message?: string } })?.data?.message ?? ""
-            );
             setRegistrationOpen(false);
             setRegistrationSuccessOpen(true);
             refreshCaptcha();
@@ -151,7 +147,6 @@ const AdminLogin = () => {
             <RegistrationSuccessModal
                 isVisible={registrationSuccessOpen}
                 email={registeredEmail}
-                message={registrationSuccessMessage || undefined}
                 onClose={() => setRegistrationSuccessOpen(false)}
             />
 
