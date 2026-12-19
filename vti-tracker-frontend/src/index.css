@@ -1,5 +1,44 @@
 @import "tailwindcss";
 
+@layer utilities {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    background-color: #101a22;
+    color: #e5edf2;
+
+    & :is(.bg-white, [class~="bg-white/95"], [class~="bg-[#fcfbf9]"]) {
+      background-color: #192934;
+    }
+    & :is(.bg-slate-50, .bg-slate-100, .bg-slate-200, [class~="bg-[#f8f9f8]"],
+      [class~="bg-[#e6edef]"], [class~="bg-[#e7edef]"], [class~="bg-[#eaf1f3]"]) {
+      background-color: #243b49;
+    }
+    & :is([class~="bg-[#dde8ec]"], [class~="bg-[#f0f5f6]"], [class~="bg-[#c9d1d3]"],
+      [class~="hover:bg-[#e7edef]"]:hover, [class~="hover:bg-slate-50"]:hover,
+      [class~="hover:bg-slate-100"]:hover) {
+      background-color: #334f60;
+    }
+    & :is([class*="border-[#"], .border-slate-100, .border-slate-200) {
+      border-color: #415866;
+    }
+    & :is([class~="text-[#203440]"], [class~="text-[#284252]"], [class~="text-[#394f5b]"],
+      .text-slate-700, .text-slate-800, .text-slate-900, [class~="hover:text-[#203440]"]:hover,
+      [class~="hover:text-[#284252]"]:hover) {
+      color: #edf5fa;
+    }
+    & :is([class~="text-[#586b75]"], [class~="text-[#596b74]"],
+      .text-slate-400, .text-slate-500, .text-slate-600) {
+      color: #b2c6d2;
+    }
+    & [class~="text-[#305667]"] { color: #a5d8ee; }
+    & [class~="bg-[#e5efec]"] { background-color: #183f39; color: #a6ead7; }
+    & :is([class~="bg-[#f7ebdb]"], [class~="bg-[#faf1e7]"]) {
+      background-color: #493421;
+      color: #ffd19d;
+    }
+  }
+}
+
 :root {
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
 }

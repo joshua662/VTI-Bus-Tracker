@@ -1,0 +1,23 @@
+.fleet-dialog[open] {
+  animation: fleet-enter 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.fleet-dialog[open]::backdrop {
+  animation: fleet-fade 200ms ease both;
+}
+.fleet-dialog[data-closing="true"] {
+  animation: fleet-exit 160ms ease-in both;
+}
+.fleet-dialog[data-closing="true"]::backdrop {
+  animation: fleet-fade-out 160ms ease-in both;
+}
+@keyframes fleet-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+}
+@keyframes fleet-exit {
+  to { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+@keyframes fleet-fade { from { opacity: 0; } }
+@keyframes fleet-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fleet-dialog[open], .fleet-dialog[open]::backdrop { animation-duration: 1ms; }
+}

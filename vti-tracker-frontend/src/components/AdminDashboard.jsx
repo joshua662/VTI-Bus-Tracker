@@ -54,6 +54,22 @@ function DashboardClock() {
 
 export default function AdminDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('tracking');
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem('vti-admin-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  function toggleTheme() {
+    setDark(!dark);
+    try {
+      localStorage.setItem('vti-admin-theme', dark ? 'light' : 'dark');
+    } catch {
+      // The toggle still works when browser storage is disabled.
+    }
+  }
   const [selectedBusId, setSelectedBusId] = useState('BUS-101');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -75,17 +91,17 @@ export default function AdminDashboard({ user, onLogout }) {
     api.get('/fleet', { signal: controller.signal }).then(({ data }) => {
       if (!Array.isArray(data)) throw new Error('Invalid fleet data');
       setBuses(data);
-      setFleetState(data.length ? 'ready' : 'empty');
+      setFleetState('ready');
     }).catch(error => {
       if (!controller.signal.aborted) setFleetState(error.response?.status === 401 ? 'expired' : 'error');
     });
     return () => controller.abort();
   }, [attempt]);
 
-  const fleetNotice = fleetState !== 'ready' && (
+  const fleetNotice = (fleetState !== 'ready' || !buses.length) && (
     <div role="status" className="text-sm text-[#394f5b] p-3 bg-white rounded-lg">
       {fleetState === 'loading' && 'Loading fleet...'}
-      {fleetState === 'empty' && 'No vehicles found.'}
+      {fleetState === 'ready' && !buses.length && 'No vehicles found.'}
       {fleetState === 'expired' && <>Please <button className="underline cursor-pointer" onClick={onLogout}>sign in again</button> to load the fleet.</>}
       {fleetState === 'error' && <>Could not load the fleet. <button className="underline cursor-pointer" onClick={() => { setFleetState('loading'); setAttempt(n => n + 1); }}>Retry</button></>}
     </div>
@@ -118,7 +134,7 @@ export default function AdminDashboard({ user, onLogout }) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#f4f3ef] text-[#233743] flex flex-col">
+    <div data-theme={dark ? 'dark' : 'light'} className="min-h-screen bg-[#f4f3ef] text-[#233743] flex flex-col">
       <header className="h-16 border-b border-[#d8d8d3] bg-white/95 backdrop-blur-md px-2 sm:px-6 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-1 sm:gap-3">
           <button
@@ -152,6 +168,25 @@ export default function AdminDashboard({ user, onLogout }) {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-4">
+          <button
+            type="button"
+            aria-label="Dark mode"
+            aria-pressed={dark}
+            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={toggleTheme}
+            className="p-2 rounded-lg text-[#586b75] hover:bg-[#e7edef] transition-colors cursor-pointer"
+          >
+            <svg aria-hidden="true" className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              {dark ? (
+                <>
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
+                </>
+              ) : (
+                <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+              )}
+            </svg>
+          </button>
           <DashboardClock />
           <div className="hidden sm:block h-6 w-px bg-[#c9d1d3]" />
 

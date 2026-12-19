@@ -20,5 +20,7 @@ Route::prefix('api')->group(function () {
         return response()->noContent();
     });
     Route::get('/fleet', [FleetController::class, 'index']);
+    Route::post('/fleet', [FleetController::class, 'store']);
+    Route::delete('/fleet/{bus}', [FleetController::class, 'destroy']);
     Route::patch('/fleet/{bus}', [FleetController::class, 'update']);
 });

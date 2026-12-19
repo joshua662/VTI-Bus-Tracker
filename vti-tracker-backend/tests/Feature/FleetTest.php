@@ -10,6 +10,26 @@ class FleetTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_create_bus_and_pair_unique_tracker(): void
+    {
+        $input = ['id' => 'bus-105', 'plate' => 'abc-123', 'model' => 'Volvo', 'tracker' => 'gps-105', 'status' => 'Out of Service'];
+        $this->postJson('/api/fleet', $input)->assertUnauthorized();
+        $this->actingAs(User::factory()->create());
+        $this->postJson('/api/fleet', $input)->assertCreated()->assertJson(['id' => 'BUS-105', 'tracker' => 'GPS-105', 'speed' => 0]);
+        $this->getJson('/api/fleet')->assertJsonCount(5)->assertJsonFragment(['plate' => 'ABC-123']);
+        $this->postJson('/api/fleet', $input)->assertJsonValidationErrors(['id', 'plate', 'tracker']);
+    }
+
+    public function test_delete_requires_authentication_and_removes_only_the_selected_bus(): void
+    {
+        $this->deleteJson('/api/fleet/BUS-101')->assertUnauthorized();
+        $this->actingAs(User::factory()->create());
+        $this->deleteJson('/api/fleet/BUS-101')->assertNoContent();
+        $this->assertDatabaseMissing('fleet_buses', ['id' => 'BUS-101']);
+        $this->getJson('/api/fleet')->assertJsonCount(3)->assertJsonMissing(['id' => 'BUS-101']);
+        $this->deleteJson('/api/fleet/BUS-101')->assertNotFound();
+    }
+
     public function test_login_edit_reload_and_logout(): void
     {
         $admin = User::factory()->create();
