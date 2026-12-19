@@ -1,3 +1,4 @@
+import loginBackdrop from "../../assets/img/subdivision-gate-background.png";
 import {
   useCallback,
   useEffect,
@@ -14,7 +15,6 @@ import Spinner from "../Spinner/Spinner";
 import { useModalAnimation } from "../../hooks/useModalAnimation";
 import type { AdmissionRegistrationForm } from "./authTypes";
 import puebloDePanayLogo from "../../assets/img/pdp-logo-invert.png";
-import loginBackdrop from "../../assets/img/subdivision-gate-background.png";
 import { CustomDatePicker } from "./CustomDatePicker";
 
 type TrailingIconName = "user" | "calendar" | "email" | "lock";
@@ -232,11 +232,11 @@ const ConfirmationDialog = ({
       className={`fixed inset-0 z-[10000] flex items-center justify-center p-4 transition-opacity ${isAnimatingOut ? "opacity-0" : "opacity-100"}`}
     >
       <div
-        className={`fixed inset-0 bg-black/70 backdrop-blur-md ${isAnimatingOut ? "opacity-0" : "animate-modal-backdrop-in"}`}
+        className={`fixed inset-0 bg-black/70 ${isAnimatingOut ? "opacity-0" : "animate-modal-backdrop-in"}`}
         onClick={onCancel}
       />
       <div
-        className={`relative w-full max-w-md rounded-3xl border border-white/10 bg-[#1e1e24] p-10 text-center text-zinc-100 shadow-2xl ${isAnimatingOut ? "animate-modal-panel-out" : "animate-modal-panel-in"}`}
+        className={`modal-glass relative w-full max-w-md rounded-3xl border border-white/10 p-10 text-center text-zinc-100 shadow-2xl ${isAnimatingOut ? "animate-modal-panel-out" : "animate-modal-panel-in"}`}
       >
         {/* Envelope with Checkmark Icon */}
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center relative">
@@ -481,14 +481,10 @@ const RegistrationModal = ({
 
         {/* ── Modal card ── */}
         <div
-          className="relative flex w-full max-w-7xl max-h-[95vh] overflow-hidden rounded-[28px]"
+          className="modal-glass relative flex w-full max-w-7xl max-h-[95vh] overflow-hidden rounded-[28px]"
           style={{
             animation: modalAnim,
-            background:
-              "linear-gradient(135deg, rgba(20,16,48,0.7) 0%, rgba(14,12,36,0.8) 100%)",
             border: "1px solid rgba(255,255,255,0.10)",
-            boxShadow: "0 32px 64px rgba(0,0,0,0.55)",
-            backdropFilter: "blur(20px)",
           }}
         >
           {/* ══ LEFT PANEL — Branding ══ */}
@@ -496,7 +492,7 @@ const RegistrationModal = ({
             className="hidden md:flex flex-col items-center justify-between w-[340px] shrink-0 px-10 py-12 relative overflow-hidden"
             style={{
               background:
-                "linear-gradient(160deg, #0d2e5c 0%, #1e4d8c 45%, #2a6ab5 100%)",
+                "linear-gradient(160deg, #0d2e5c99 0%, #1e4d8c99 45%, #2a6ab599 100%)",
             }}
           >
             <div
@@ -559,8 +555,6 @@ const RegistrationModal = ({
             className="relative flex-1 overflow-y-auto reg-dark-form"
             style={{
               scrollbarColor: "rgba(139,92,246,0.3) transparent",
-              background:
-                "linear-gradient(160deg, rgba(20,16,44,0.6) 0%, rgba(14,12,36,0.7) 100%)",
               borderLeft: "1px solid rgba(139, 92, 246, 0.2)",
             }}
           >

@@ -41,8 +41,8 @@ export function addPlaceLabels(map) {
     if (!["place", "poi", "transportation_name", "water_name"].includes(source)) continue;
     map.setLayoutProperty(id, "text-field", names);
     if (source === "transportation_name") {
-      map.setLayoutProperty(id, "text-pitch-alignment", "viewport");
-      map.setLayoutProperty(id, "text-size", ["interpolate", ["linear"], ["zoom"], 13, 11, 17, 13, 19, 15]);
+      map.setLayoutProperty(id, "text-pitch-alignment", ["step", ["zoom"], "viewport", 17, "map"]);
+      map.setLayoutProperty(id, "text-size", ["interpolate", ["linear"], ["zoom"], 13, 11, 17, 14, 19, 18]);
     }
   }
 

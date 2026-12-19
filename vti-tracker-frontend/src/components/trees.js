@@ -1,8 +1,7 @@
 import { MercatorCoordinate } from "maplibre-gl";
 import trees from "../data/panay-trees.json";
 
-// Make a cluster of faceted crowns per mapped tree. Seed variation from
-// its location so the silhouette stays stable while the camera moves.
+// Seed the branching pattern and crown shape from the mapped location.
 export function addTrees(vertices, bounds, origin, unit, roadside = []) {
   for (const [lng, lat, recorded] of trees.concat(roadside)) {
     if (!bounds.contains([lng, lat])) continue;
@@ -14,33 +13,55 @@ export function addTrees(vertices, bounds, origin, unit, roadside = []) {
       return seed / 4294967296;
     }
     const height = recorded > 1 && recorded < 40 ? recorded : 5.5 + random() * 5;
-    const radius = height * (0.25 + random() * 0.15);
+    const radius = height * (0.26 + random() * 0.16);
     const triangle = (a, b, c, shade) => {
       for (const point of [a, b, c]) vertices.push(...point, shade);
     };
     const circle = (cx, cy, z, r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a), z];
+    const shadeOffset = height * .19;
+    const tone = random() * .2 - .11;
+    const trunk = Math.min(.32, height * .033);
+    const spread = .86 + random() * .4;
+    const rotation = random() * 2 * Math.PI;
     for (let j = 0; j < 10; j++) {
       const a = j * Math.PI / 5, b = (j + 1) * Math.PI / 5;
-      triangle([x, y, 0.06], circle(x, y, 0.06, radius, a), circle(x, y, 0.06, radius, b), 0.66);
-      triangle(circle(x, y, 0, 0.23, a), circle(x, y, 0, 0.23, b), [x, y, height * 0.72], 0.35);
+      vertices.push(x + shadeOffset, y + shadeOffset, .06, 19);
+      for (const angle of [a, b]) {
+        const reach = shadeOffset * (1 + .58 * Math.cos(angle - Math.PI / 4));
+        vertices.push(...circle(x + reach, y + reach, .06, radius * (.96 + random() * .24), angle), 18.12);
+      }
+      triangle(circle(x, y, 0, trunk, a), circle(x, y, 0, trunk, b), [x, y, height * .73], .29 + .05 * Math.cos(a));
     }
-    for (let lobe = 0; lobe < 6; lobe++) {
-      const angle = lobe * Math.PI * 0.4;
-      const r = radius * (lobe ? 0.46 + 0.22 * random() : 0.77);
-      const [cx, cy, z] = circle(x, y, height * (lobe ? 0.46 + 0.23 * random() : 0.77),
-        lobe ? radius * 0.58 : 0, angle);
-      let lower = Array(7).fill([cx, cy, z - r * 1.15]);
+    // Smaller off-centre clusters break up the outline. Interpolate sunlight
+    // across the vertices so the shape stays round at the closest zoom.
+    const clusters = 7 + Math.floor(random() * 4);
+    for (let lobe = 0; lobe < clusters; lobe++) {
+      const angle = rotation + lobe * 2.4;
+      const r = radius * (lobe ? .32 + .28 * random() : .69);
+      const [cx, cy, z] = circle(x, y, height * (lobe ? .48 + .31 * random() : .76),
+        lobe ? radius * (.47 + .33 * random()) : 0, angle);
+      if (lobe) {
+        const fork = height * (.22 + random() * .12);
+        const tip = [cx, cy, z];
+        triangle([x - .11, y, fork], [x + .11, y, fork], tip, .31);
+        triangle([x, y - .11, fork], [x, y + .11, fork], tip, .27);
+      }
+      const exposure = tone + (z / height - .55) * .36;
+      const base = [cx, cy, z - r * spread, 10.12 + exposure];
+      let lower = Array(6).fill(base);
       for (let tier = 0; tier < 4; tier++) {
-        const upper = Array.from({ length: 7 }, (_, i) => {
+        const upper = Array.from({ length: 6 }, (_, i) => {
           const t = (tier + 1) * Math.PI / 4;
-          return circle(cx, cy, z - r * Math.cos(t) * 1.15,
-            r * Math.sin(t) * (0.82 + random() * 0.32), i * 2 * Math.PI / 7 + 0.25 * tier);
+          const a = angle + i * Math.PI / 3 + tier * .35;
+          const light = -.24 * Math.cos(t) - .26 * Math.sin(t) * Math.cos(a - Math.PI / 4);
+          const point = circle(cx, cy, z - r * Math.cos(t) * spread,
+            r * Math.sin(t) * (.76 + random() * .48), a);
+          return [...point, 10.35 + light + exposure + random() * .11];
         });
-        for (let j = 0; j < 7; j++) {
-          const next = (j + 1) % 7;
-          const shade = 0.34 + 0.07 * tier - 0.09 * Math.cos(j * 2 * Math.PI / 7) + random() * 0.09;
-          if (tier > 0) triangle(lower[j], lower[next], upper[j], 10 + shade);
-          if (tier < 3) triangle(upper[j], upper[next], lower[next], 10 + shade + 0.04);
+        for (let j = 0; j < 6; j++) {
+          const next = (j + 1) % 6;
+          if (tier > 0) vertices.push(...lower[j], ...lower[next], ...upper[j]);
+          if (tier < 3) vertices.push(...upper[j], ...upper[next], ...lower[next]);
         }
         lower = upper;
       }

@@ -21,3 +21,47 @@
 @media (prefers-reduced-motion: reduce) {
   .fleet-dialog[open], .fleet-dialog[open]::backdrop { animation-duration: 1ms; }
 }
+
+[data-theme="light"] .fleet-dialog {
+  color-scheme: light;
+}
+
+[data-theme="dark"] .fleet-dialog {
+  color-scheme: dark;
+  background-color: #192934;
+  color: #edf5fa;
+}
+
+[data-theme="dark"] .fleet-dialog::backdrop {
+  background-color: rgb(3 10 16 / 68%);
+}
+
+[data-theme="dark"] .fleet-dialog :is(input, select) {
+  background-color: #101e28;
+  color: #edf5fa;
+}
+
+[data-theme="dark"] .fleet-dialog :focus-visible {
+  outline: 2px solid #a5d8ee;
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .fleet-dialog .text-red-700 {
+  color: #ffb4b4;
+}
+
+[data-theme="dark"] .fleet-dialog :is([aria-invalid="true"], .border-red-200) {
+  border-color: #e58d92;
+}
+
+[data-theme="dark"] .fleet-dialog [class~="hover:bg-red-50"]:hover {
+  background-color: #4a2931;
+}
+
+[data-theme="dark"] .fleet-dialog [class~="hover:bg-[#eaf1f3]"]:hover {
+  background-color: #334f60;
+}
+
+[data-theme="dark"] .fleet-dialog tbody tr {
+  border-color: #415866;
+}

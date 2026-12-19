@@ -1,7 +1,7 @@
+import loginBackdrop from "../../assets/login-scene.jpg";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import loginBackdrop from "../../assets/login-scene.jpg";
 import puebloDePanayLogo from "../../assets/ygbc-logo.png";
 import ForgotPasswordSuccessModal from "./ForgotPasswordSuccessModal";
 import ToastMessage from "../ToastMessage/ToastMessage";
@@ -144,19 +144,16 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
 
                 {/* ── Modal card ── */}
                 <div
-                    className="relative flex w-full max-w-5xl max-h-[95vh] overflow-hidden rounded-[28px]"
+                    className="modal-glass relative flex w-full max-w-5xl max-h-[95vh] overflow-hidden rounded-[28px]"
                     style={{
                         animation: modalAnim,
-                        background: "linear-gradient(135deg, rgba(20,16,48,0.7) 0%, rgba(14,12,36,0.8) 100%)",
                         border: "1px solid rgba(255,255,255,0.10)",
-                        boxShadow: "0 32px 64px rgba(0,0,0,0.55)",
-                        backdropFilter: "blur(20px)",
                     }}
                 >
                     {/* ══ LEFT PANEL — Branding ══ */}
                     <div
                         className="hidden md:flex flex-col items-center justify-between w-[340px] shrink-0 px-10 py-12 relative overflow-hidden"
-                        style={{ background: "linear-gradient(160deg, #0d2e5c 0%, #1e4d8c 45%, #2a6ab5 100%)" }}
+                        style={{ background: "linear-gradient(160deg, #0d2e5c99 0%, #1e4d8c99 45%, #2a6ab599 100%)" }}
                     >
                         <div className="absolute -top-16 -left-16 w-56 h-56 rounded-full opacity-10"
                             style={{ background: "radial-gradient(circle, #7eb8f7, transparent 70%)" }} />
@@ -203,7 +200,6 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
                         className="relative flex-1 overflow-y-auto"
                         style={{
                             scrollbarColor: "rgba(139,92,246,0.3) transparent",
-                            background: "linear-gradient(160deg, rgba(20,16,44,0.6) 0%, rgba(14,12,36,0.7) 100%)",
                             borderLeft: "1px solid rgba(139, 92, 246, 0.2)",
                         }}
                     >

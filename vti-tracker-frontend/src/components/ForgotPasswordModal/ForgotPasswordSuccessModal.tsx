@@ -42,7 +42,7 @@ export default function ForgotPasswordSuccessModal({ isVisible, onClose, email }
     <dialog ref={dialog} data-confirmation={isAnimatingOut ? "closing" : "opening"}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       aria-labelledby="reset-title" aria-describedby="reset-info"
-      className="fixed right-auto bottom-auto m-0 -translate-x-1/2 -translate-y-1/2 max-w-[360px] overflow-y-auto rounded-[32px] bg-white px-6 pt-10 pb-6 text-center shadow-lg backdrop:bg-slate-950/30">
+      className="modal-glass modal-glass-light fixed right-auto bottom-auto m-0 -translate-x-1/2 -translate-y-1/2 max-w-[360px] overflow-y-auto rounded-[32px] px-6 pt-10 pb-6 text-center shadow-lg backdrop:bg-slate-950/30">
       <button type="button" onClick={onClose} aria-label="Close confirmation"
         className="absolute top-4 right-5 size-9 cursor-pointer rounded-full text-2xl text-neutral-500 hover:bg-neutral-100">×</button>
       <svg aria-hidden="true" viewBox="0 0 160 130" className="mx-auto mb-8 w-[35%] overflow-visible drop-shadow-[0_15px_10px_#ff237e50]">

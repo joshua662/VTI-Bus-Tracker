@@ -4,32 +4,6 @@ import loginBg from "../../assets/login-scene.jpg";
 export default function AuthPageLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden px-4 py-8">
-      {/* SVG Distortion Filter */}
-      <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
-        <defs>
-          <filter id="glass-distortion" x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.008 0.008"
-              numOctaves="2"
-              seed="92"
-              result="noise"
-            />
-            <feGaussianBlur
-              in="noise"
-              stdDeviation="2"
-              result="blurred"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="blurred"
-              scale="150"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
 
       <img src={loginBg} alt="" className="login-scene-fill pointer-events-none" aria-hidden />
       <img src={loginBg} alt="" className="login-scene-photo pointer-events-none" aria-hidden />

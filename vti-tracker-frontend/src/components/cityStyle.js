@@ -1,8 +1,9 @@
 import { roofLayer } from "./roofLayer";
+import { lineColors, styleStreets } from "./streetStyle";
 
 // Two storeys per tile. Wider storefronts on low buildings, recessed bays
 // on mid-rise buildings, and continuous glazing on tall towers.
-function facadePattern(kind) {
+function facadePattern(kind, lit) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d");
@@ -12,29 +13,103 @@ function facadePattern(kind) {
   };
   const bays = kind === "low" ? 2 : kind === "mid" ? 3 : 4;
   const step = 128 / bays;
-  const inset = kind === "tower" ? 1 : 5;
+  const inset = kind === "tower" ? 1 : kind === "low" ? 14 : 9;
   const glass = step - 2 * inset;
-  paint("#f9f5ef", 0, 0, 128, 128);
+  paint("#dfded3", 0, 0, 128, 128);
+  if (kind !== "tower") {
+    for (let row = 0; row < 16; row++) {
+      paint("#c7c4b9", 0, row * 8, 128, 1);
+      for (let x = row % 2 * 16; x < 128; x += 32) paint("#bcbdb4", x, row * 8, 1, 8);
+    }
+  }
   for (const y of [0, 64]) {
     paint("#857e76", 0, y, 128, 3);
     paint("#e3dad0", 0, y + 3, 128, 6);
     for (let bay = 0; bay < bays; bay++) {
       const x = bay * step + inset;
-      const value = 140 + ((bay * 29 + y) % 49);
+      if (lit) {
+        // Stagger occupied bays between floors and keep the frames dark.
+        const occupied = (bay + y / 64 + bays) % 3 !== 0;
+        const pane = ctx.createLinearGradient(x, y + 10, x, y + 54);
+        pane.addColorStop(0, occupied ? "#ffb959" : "#34455d");
+        pane.addColorStop(.45, occupied ? "#fff4ba" : "#202e44");
+        pane.addColorStop(1, occupied ? "#ffcc77" : "#152438");
+        paint("#253247", x - inset, y, step, 64);
+        paint("#101e30", x - 1, y + 9, glass + 2, 46);
+        paint(pane, x + 2, y + 12, glass - 3, 41);
+        paint("#475061", x + glass / 2, y + 12, 2, 41);
+        paint("#394559", x, y + 24, glass, 2);
+        paint("#405063", x - inset, y + 56, step, 3);
+        continue;
+      }
+      const value = 86 + ((bay * 29 + y) % 42);
       const reflection = ctx.createLinearGradient(x, y + 9, x + 12, y + 53);
-      reflection.addColorStop(0, "#667985");
-      reflection.addColorStop(0.58, `rgb(${value} ${value} ${value})`);
-      reflection.addColorStop(0.59, "#b4bcc0");
-      reflection.addColorStop(1, "#80939f");
-      paint("#76716d", x - 1, y + 9, glass + 2, 46);
+      reflection.addColorStop(0, "#263541");
+      reflection.addColorStop(0.58, `rgb(${value - 14} ${value} ${value + 12})`);
+      reflection.addColorStop(0.59, "#92a6ac");
+      reflection.addColorStop(1, "#455966");
+      if (kind !== "tower") {
+        paint("#c2bdae", x - inset, y + 8, 3, 47);
+        paint("#fffdf3", x - inset + 4, y + 8, 3, 47);
+        paint("#b2ae9f", x - 3, y + 8, glass + 6, 49);
+      }
+      ctx.save();
+      if (kind === "low") {
+        // Arched stone lintels and a recessed reveal on street-facing bays.
+        const center = x + glass / 2;
+        ctx.beginPath();
+        ctx.arc(center, y + 28, glass / 2 + 1, Math.PI, 2 * Math.PI);
+        ctx.lineTo(x + glass + 1, y + 55);
+        ctx.lineTo(x - 1, y + 55);
+        ctx.closePath();
+        ctx.strokeStyle = "#fbf8ec";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.clip();
+      }
+      paint("#313638", x - 1, y + 9, glass + 2, 46);
       paint(reflection, x + 2, y + 12, glass - 3, 41);
-      paint("#eee5da", x + glass / 2, y + 12, 2, 41);
-      paint("#989188", x, y + 24, glass, 2);
+      paint("#34424a", x + glass / 2 - 1, y + 12, 2, 41);
+      paint("#394650", x, y + 27, glass, 2);
+      paint("rgba(23,31,41,.34)", x + 1, y + 12, 4, 41);
+      ctx.restore();
+      paint("#fdfbf3", x - 3, y + 53, glass + 6, 2);
       paint("#b6b1aa", x - inset, y + 55, step, 4);
       paint("#fff", x - inset, y + 58, step, 5);
     }
   }
   return ctx.getImageData(0, 0, 128, 128);
+}
+
+// Small variations in the concrete and joints catch light on the broad,
+// irregular roofs where there is no measured roof plan.
+function terracePattern() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#a8aeb5";
+  ctx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 32) {
+    for (let x = 0; x < 128; x += 64) {
+      ctx.fillStyle = (x / 64 + y / 32) % 3 === 0 ? "#bdc4ca" : "#c5cbd1";
+      ctx.fillRect(x + 1, y + 1, 63, 31);
+    }
+  }
+  const image = ctx.getImageData(0, 0, 128, 128);
+  let seed = 2026;
+  for (let i = 0; i < image.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const grain = 24 * (seed / 4294967296 - .5);
+    for (let channel = 0; channel < 3; channel++) image.data[i + channel] += grain;
+  }
+  return image;
+}
+
+export function lightWindows(map, lit) {
+  if (!map.getLayer("city-walls")) return;
+  for (const kind of ["low", "mid", "tower"]) {
+    map.updateImage("city-" + kind, facadePattern(kind, lit));
+  }
 }
 
 function addArchitecture(map, building) {
@@ -48,15 +123,15 @@ function addArchitecture(map, building) {
   const height = ["max", base, ["to-number", ["get", "render_height"], 4]];
   const cornice = ["max", base, ["-", height, 0.45]];
   for (const kind of ["low", "mid", "tower"]) {
-    map.addImage("city-" + kind, facadePattern(kind), { pixelRatio: 8 });
+    map.addImage("city-" + kind, facadePattern(kind), { pixelRatio: 5 });
   }
-  // The shadows and light are both anchored to the screen. Fade the
-  // shadows with distance from the walls and scale them with zoom.
-  for (const [id, offset, opacity] of [["contact", 4, 0.32], ["near", 13, 0.22], ["far", 26, 0.12]]) {
+  map.addImage("city-terrace", terracePattern(), { pixelRatio: 2 });
+  // Overlapping silhouettes keep the darkest shade close to the foundation.
+  for (const [id, offset, opacity] of [["contact", 3, 0.22], ["near", 8, 0.17], ["far", 16, 0.21]]) {
     map.addLayer({
       ...footprint, id: "city-shadow-" + id, type: "fill",
       paint: {
-        "fill-color": "#344f63",
+        "fill-color": "#242c43",
         "fill-opacity": ["interpolate", ["linear"], height, 0, 0, 5, opacity, 30, opacity * 1.5],
         "fill-translate": ["interpolate", ["exponential", 2], ["zoom"],
           14, ["literal", [offset / 16, offset / 20]], 19, ["literal", [offset * 2, offset * 1.6]]],
@@ -77,7 +152,7 @@ function addArchitecture(map, building) {
     paint: {
       "fill-extrusion-base": cornice,
       "fill-extrusion-height": height,
-      "fill-extrusion-color": ["step", height, "#eae0d5", 6, "#f4ede3", 12, "#fffaf3"],
+      "fill-extrusion-pattern": "city-terrace",
     },
   }, building.id);
   map.addLayer(roofLayer(building), building.id);
@@ -87,21 +162,34 @@ export function applyCityStyle(map) {
   const layers = map.getStyle().layers;
   const building = layers.find(({ id }) => id === "building-3d");
   if (building) addArchitecture(map, building);
+  styleStreets(map, layers);
+  const land = layers.find(layer => layer["source-layer"] === "landuse");
+  if (land) {
+    map.addLayer({
+      id: "city-station-grounds", type: "fill", source: land.source, "source-layer": "landuse",
+      minzoom: 14, filter: ["==", ["get", "class"], "bus_station"],
+      paint: { "fill-color": "#d9dbd9", "fill-outline-color": "#bec1bb" },
+    }, land.id);
+  }
+  const fills = {
+    water: ["interpolate", ["linear"], ["zoom"], 10, "#ffffff", 14, "#6a9caf"],
+    park: "#b7cc79", landcover_grass: "#bacc7c", landcover_wood: "#799953",
+    landcover_wetland: "#9dbc9c", landcover_sand: "#eee3c9",
+    landuse_pitch: "#abbe78", landuse_cemetery: "#c4d399", landuse_school: "#e4e5cf",
+    road_area_pattern: "#e2e2de", building: "#d1d2ce",
+  };
   for (const layer of layers) {
     const { id, type, layout, paint } = layer;
     const color = (key, value) => map.setPaintProperty(id, key, value);
     const setLayout = (key, value) => map.setLayoutProperty(id, key, value);
-    if (type === "background") color("background-color", "#f3eee7");
+    if (type === "background") color("background-color", "#eeeee9");
     if (type === "fill") {
-      const fills = { water: ["interpolate", ["linear"], ["zoom"], 10, "#ffffff", 14, "#bbccd4"], park: "#d8d9d2", landcover_wood: "#b5bdb9", building: "#f9f5ef" };
-      color("fill-color", fills[id] || "#e7e1d9");
-      if (paint?.["fill-outline-color"]) color("fill-outline-color", "#bdb4aa");
+      color("fill-color", fills[id] || "#e3e4df");
+      if (id === "landcover_grass" || id === "landcover_wood") color("fill-opacity", 0.88);
+      if (paint?.["fill-outline-color"]) color("fill-outline-color", id === "park" ? "#a1b77a" : "#b9bbb9");
       if (paint?.["fill-pattern"]) color("fill-pattern", null);
     }
-    if (type === "line") {
-      const edge = /casing|outline|boundary|waterway|rail/.test(id);
-      color("line-color", edge ? "#b4b1ac" : "#fffdf9");
-    }
+    if (type === "line") color("line-color", lineColors(id)[0]);
     if (type === "symbol") {
       if (layout?.["icon-image"]) setLayout("icon-image", null);
       if (!layout?.["text-field"] || id.includes("shield")) {
@@ -114,9 +202,9 @@ export function applyCityStyle(map) {
       setLayout("text-padding", road ? 10 : 5);
       if (road) setLayout("symbol-spacing", 430);
       const landmark = layer["source-layer"] === "poi" || id === "place-names" || id === "terminal-names";
-      color("text-color", landmark ? "#305667" : "#4a5155");
+      color("text-color", landmark ? "#264354" : "#34393e");
       color("text-halo-color", "#ffffff");
-      color("text-halo-width", landmark ? 2 : 1.5);
+      color("text-halo-width", landmark ? 1.8 : 1.5);
       if (landmark) {
         setLayout("text-font", ["Noto Sans Bold"]);
         setLayout("text-padding", ["step", ["zoom"], 16, 16, 9]);
@@ -146,6 +234,8 @@ export function applyCityStyle(map) {
 export function showArchitecture(map, visible) {
   const style = map.getStyle();
   if (!style) return;
+  // The base style normally hands off from footprints to extrusions at zoom 14.
+  if (map.getLayer("building")) map.setLayerZoomRange("building", 13, visible ? 14 : 24);
   const layers = ["city-walls", "city-roofs", "city-shadow-contact", "city-shadow-near", "city-shadow-far"];
   for (const { id } of style.layers) {
     if (id.startsWith("model-base-")) layers.push(id);

@@ -1,7 +1,7 @@
 import { addPlaceLabels, showPlaces } from "./panayPlaces";
 import { downloadMap, resolutionRatio } from "./downloadMap";
 import { reserveLabelSpace } from "./labelClearance";
-import { applyCityStyle, showArchitecture } from "./cityStyle";
+import { applyCityStyle, showArchitecture, lightWindows } from "./cityStyle";
 import { watchWeather } from "./mapWeather";
 import { fitPanay, isolatePanay } from "./panay";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -464,7 +464,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       showArchitecture(map, map.getPitch() > 0);
       isolatePanay(map);
       reserveLabelSpace(map);
-      stopWeather = watchWeather(map, setWeather);
+      stopWeather = watchWeather(map, setWeather, lightWindows);
       setMapError("");
       setMapLoading(false);
     });
@@ -577,7 +577,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
         </div>
         {weather && (
           <a className="vti-weather" href="https://open-meteo.com/" target="_blank" rel="noreferrer"
-            title={`Today's forecast at map center · ${weather.label} · Weather by Open-Meteo`}>
+            title={`Today's daytime forecast · Open-Meteo\n${weather.detail ?? weather.label}`}>
             <span aria-hidden="true">{weather.night ? "☾" : weather.rain ? "☂" : weather.cloudy ? "☁" : "☀"}</span>
             <span>{weather.label}</span>
           </a>

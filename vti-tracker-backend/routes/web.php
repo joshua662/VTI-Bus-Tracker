@@ -20,6 +20,9 @@ Route::prefix('api')->group(function () {
         return response()->noContent();
     });
     Route::get('/fleet', [FleetController::class, 'index']);
+    Route::get('/fleet/trash', [FleetController::class, 'trash']);
+    Route::post('/fleet/trash/{id}/restore', [FleetController::class, 'restore']);
+    Route::delete('/fleet/trash/{id}', [FleetController::class, 'purge']);
     Route::post('/fleet', [FleetController::class, 'store']);
     Route::delete('/fleet/{bus}', [FleetController::class, 'destroy']);
     Route::patch('/fleet/{bus}', [FleetController::class, 'update']);

@@ -25,9 +25,16 @@ class FleetTest extends TestCase
         $this->deleteJson('/api/fleet/BUS-101')->assertUnauthorized();
         $this->actingAs(User::factory()->create());
         $this->deleteJson('/api/fleet/BUS-101')->assertNoContent();
-        $this->assertDatabaseMissing('fleet_buses', ['id' => 'BUS-101']);
+        $this->assertSoftDeleted('fleet_buses', ['id' => 'BUS-101']);
         $this->getJson('/api/fleet')->assertJsonCount(3)->assertJsonMissing(['id' => 'BUS-101']);
         $this->deleteJson('/api/fleet/BUS-101')->assertNotFound();
+        $this->getJson('/api/fleet/trash')->assertJsonCount(1)->assertJsonPath('0.id', 'BUS-101');
+        $this->postJson('/api/fleet/trash/BUS-101/restore')->assertOk();
+        $this->deleteJson('/api/fleet/trash/BUS-101')->assertNotFound();
+        $this->getJson('/api/fleet')->assertJsonCount(4);
+        $this->deleteJson('/api/fleet/BUS-101')->assertNoContent();
+        $this->deleteJson('/api/fleet/trash/BUS-101')->assertNoContent();
+        $this->assertDatabaseMissing('fleet_buses', ['id' => 'BUS-101']);
     }
 
     public function test_login_edit_reload_and_logout(): void

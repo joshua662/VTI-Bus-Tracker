@@ -22,6 +22,29 @@ class FleetController
         return FleetBus::orderBy('id')->get();
     }
 
+    public function trash(Request $request)
+    {
+        $this->requireAdmin($request);
+
+        return FleetBus::onlyTrashed()->latest('deleted_at')->get();
+    }
+
+    public function restore(Request $request, string $id)
+    {
+        $this->requireAdmin($request);
+        abort_unless(FleetBus::onlyTrashed()->whereKey($id)->restore(), 404);
+
+        return FleetBus::findOrFail($id);
+    }
+
+    public function purge(Request $request, string $id)
+    {
+        $this->requireAdmin($request);
+        abort_unless(FleetBus::whereNotNull('deleted_at')->whereKey($id)->forceDelete(), 404);
+
+        return response()->noContent();
+    }
+
     public function destroy(Request $request, FleetBus $bus)
     {
         $this->requireAdmin($request);

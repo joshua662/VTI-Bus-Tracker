@@ -54,6 +54,35 @@ export const terminalSites = {
   },
 };
 
+// Illustrative glass canopy for the wider station halls. Each bay is
+// subdivided along the curve with steel ribs spanning the platforms.
+function glassVault(point, face, length, mid, span, height, bays) {
+  const rise = Math.min(5, span * .23);
+  const sections = 12;
+  const arch = (u, index, lift = 0) => {
+    const angle = Math.PI * (index / sections - .5);
+    return point(u, mid + span * .5 * Math.sin(angle), height + rise * Math.cos(angle) + lift);
+  };
+  const start = -.5, end = length + .5;
+  for (let i = 0; i < sections; i++) {
+    const reflection = .69 - .28 * Math.abs(i - 4) / 6 + (i === 3 ? .2 : 0);
+    face(arch(start, i), arch(end, i), arch(end, i + 1), arch(start, i + 1), 16 + reflection);
+    face(arch(start, i, .04), arch(end, i, .04), arch(end, i + .065, .04), arch(start, i + .065, .04), .48);
+    for (let bay = 0; bay <= bays; bay++) {
+      const u = start + (end - start - .24) * bay / bays;
+      face(arch(u, i, .08), arch(u + .24, i, .08), arch(u + .24, i + 1, .08), arch(u, i + 1, .08), .36);
+      face(arch(u, i, .10), arch(u + .09, i, .10), arch(u + .09, i + 1, .10), arch(u, i + 1, .10), .76);
+    }
+    for (const u of [start, end]) {
+      const a = arch(u, i), b = arch(u, i + 1);
+      face([a[0], a[1], height], [b[0], b[1], height], b, a, 16.28);
+      const edge = u === start ? u - .05 : u + .05;
+      const left = arch(edge, i), right = arch(edge, i + .1);
+      face([left[0], left[1], height], [right[0], right[1], height], right, left, .35);
+    }
+  }
+}
+
 export function addTerminals(vertices, bounds, origin, unit) {
   for (const site of Object.values(terminalSites)) {
     if (!bounds.contains(site.origin)) continue;
@@ -86,6 +115,13 @@ export function addTerminals(vertices, bounds, origin, unit) {
         }
       }
       const apron = width > 5 ? 2.8 : 0.4;
+      // The mapped footprint can be smaller than the projecting canopy.
+      const shadow = (u, v) => {
+        const [px, py] = point(u, v, 0);
+        return [px + height * .6, py + height * .6, .03];
+      };
+      face(shadow(0, -apron), shadow(length, -apron),
+        shadow(length, width + apron), shadow(0, width + apron), 18.63);
       const trim = site.shared ? 0.54 : 2.6;
       const bays = Math.max(2, Math.round(length / 5.8));
       const step = length / bays;
@@ -93,11 +129,13 @@ export function addTerminals(vertices, bounds, origin, unit) {
         const edge = side < 0 ? 0 : width;
         const line = edge + side * apron;
         box(0, Math.min(edge, line), length, apron, 0, 0.18, 0.73);
-        box(0, line - 0.14, length, 0.28, height - 0.72, height, trim);
-        box(0, line - 0.16, length, 0.32, height - 0.86, height - 0.72, 0.25);
+        box(0, line - 0.22, length, 0.44, height - 0.74, height, .94);
+        box(0, line - 0.24, length, 0.48, height - 0.88, height - 0.74, trim);
         for (let i = 0; i <= bays; i++) {
           const u = 0.24 + i * (length - 0.48) / bays;
-          box(u - 0.16, line - 0.16, 0.32, 0.32, 0.18, height, 0.92);
+          box(u - 0.24, line - 0.24, 0.48, 0.48, 0.18, height, 0.92);
+          box(u - .38, line - .38, .76, .76, .18, .85, .66);
+          box(u - .38, line - .38, .76, .76, height - 1.35, height - .92, .86);
           if (i === bays || width <= 5) continue;
           // Glazed waiting room behind the loading colonnade.
           box(i * step + 0.25, edge - 0.26, step - 0.5, 0.52, 1, height - 1.3, 0.32);
@@ -120,6 +158,13 @@ export function addTerminals(vertices, bounds, origin, unit) {
       const rise = Math.min(3, span * 0.16);
       for (let i = 0; i < spans; i++) {
         const mid = -apron + span * (i + 0.5);
+        for (const u of [-0.5, length + 0.5]) {
+          box(u - 0.09, mid - span / 2, 0.18, span, height - 0.7, height, .91);
+        }
+        if (width > 14) {
+          glassVault(point, face, length, mid, span, height, bays);
+          continue;
+        }
         for (const side of [-1, 1]) {
           const edge = mid + side * span / 2;
           function panel(u, end, lift, shade) {
@@ -132,7 +177,6 @@ export function addTerminals(vertices, bounds, origin, unit) {
         for (const u of [-0.5, length + 0.5]) {
           const peak = point(u, mid, height + rise);
           face(point(u, mid - span / 2, height), point(u, mid + span / 2, height), peak, peak, 0.88);
-          box(u - 0.09, mid - span / 2, 0.18, span, height - 0.7, height, trim);
         }
         box(-0.5, mid - 0.12, length + 1, 0.24, height + rise - 0.12, height + rise + 0.06, 0.48);
       }

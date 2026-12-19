@@ -4,6 +4,10 @@
 
 The coast follows the largest connected coastline, simplified and buffered 140 m offshore. The place list uses longitude, latitude. IDs beginning with n, w or r identify OSM nodes, ways or relations. Area markers use interior points or approximate campus centers. The regional list supplements the live OpenFreeMap tiles.
 
+## Pedestrian crossings and signals
+
+`panay-crossings.json` is a separate [OpenStreetMap](https://www.openstreetmap.org/copyright) extract from Overpass dated 19 December 2026, clipped to the buffered mainland coast. Each row contains longitude, latitude, crossing style (`zebra`, `lines` or null), and a signal flag. It uses highway crossing and traffic signal nodes, supplemented by tagged crossing footways without a corresponding node. Explicitly unmarked crossings receive no paint. Marked, uncontrolled and signalized crossings use zebra stripes by default. The map fits each site to the nearby road geometry. Pole placement and lens colors are illustrative.
+
 ## Terminal models
 
 The terminal IDs in `terminals.js` refer to the same OSM objects as the labels. The northbound marker is positioned on building 710747458 inside parcel 551200994. Balasan uses station building 223282946, Roxas uses hall 550805099, and Passi uses shed 515444678. The shared terminals in Roxas City, Passi and San Jose keep their public names. The [Mohon terminal photograph record](https://commons.wikimedia.org/wiki/File:Ceres_Mohon_Bus_Terminal,_Iloilo_City,_Sep_2026.jpg) places the Antique-bound station in Mohon.

@@ -50,17 +50,12 @@ const ToastMessage: FC<ToastMessageProps> = ({
       onClick={overlay ? onClose : undefined}
     >
       <div
-        className={`pointer-events-auto relative z-10 shrink-0 overflow-hidden rounded-[24px] px-10 py-12 text-center shadow-[0_32px_64px_rgba(0,0,0,0.55)] border border-white/10 ${
+        className={`modal-glass pointer-events-auto relative z-10 shrink-0 overflow-hidden rounded-[24px] px-10 py-12 text-center shadow-[0_32px_64px_rgba(0,0,0,0.55)] border border-white/10 ${
           isLarge
             ? "w-[min(480px,calc(100vw-2rem))]"
             : "w-[min(400px,calc(100vw-2rem))]"
         } ${isAnimatingOut ? "animate-modal-panel-out" : "animate-modal-panel-in"}`}
         role="alert"
-        style={{
-          background:
-            "linear-gradient(135deg, rgba(20,16,48,0.7) 0%, rgba(14,12,36,0.8) 100%)",
-          backdropFilter: "blur(20px)",
-        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Icon */}

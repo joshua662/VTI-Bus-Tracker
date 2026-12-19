@@ -38,13 +38,13 @@ const RegistrationSuccessModal: FC<RegistrationSuccessModalProps> = ({
     >
       <div
         data-confirmation-backdrop={isAnimatingOut ? "closing" : "opening"}
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
+        className="fixed inset-0 bg-slate-950/50"
         onClick={onClose}
       />
 
       <div
         data-confirmation={isAnimatingOut ? "closing" : "opening"}
-        className="relative max-h-full w-full max-w-[410px] overflow-y-auto rounded-[26px] bg-white text-center shadow-xl shadow-blue-900/10 ring-[10px] ring-white/40"
+        className="modal-glass modal-glass-light relative max-h-full w-full max-w-[410px] overflow-y-auto rounded-[26px] text-center shadow-xl shadow-blue-900/10 ring-[10px] ring-white/40"
       >
         <svg viewBox="0 0 400 216" className="block w-full" aria-hidden="true">
           <defs>
