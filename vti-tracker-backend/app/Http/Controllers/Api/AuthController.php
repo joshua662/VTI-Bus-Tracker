@@ -30,6 +30,11 @@ class AuthController extends Controller
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
         ]);
 
+        $transport = config('mail.mailers.'.config('mail.default').'.transport');
+        if ($transport === 'log' || ($transport === 'array' && ! app()->runningUnitTests())) {
+            return response()->json(['message' => 'Registration email is unavailable. Please contact support.'], 503);
+        }
+
         $username = $this->generateUniqueUsername(
             $validated['first_name'],
             $validated['last_name']
@@ -42,7 +47,7 @@ class AuthController extends Controller
             $validated['last_name'],
         ])));
 
-        $loginUrl = rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/') . '/login';
+        $loginUrl = rtrim((string) config('app.frontend_url'), '/') . '/login';
 
         try {
             $user = DB::transaction(function () use ($validated, $username, $plainPassword, $fullName, $loginUrl) {
@@ -58,9 +63,13 @@ class AuthController extends Controller
                     'password' => $plainPassword,
                 ]);
 
-                Mail::to($user->email)->send(
+                $sent = Mail::to($user->email)->send(
                     new AccountCredentialsMail($username, $plainPassword, $loginUrl)
                 );
+
+                if ($sent === null) {
+                    throw new \RuntimeException('Registration email was cancelled.');
+                }
 
                 return $user;
             });
@@ -68,8 +77,8 @@ class AuthController extends Controller
             report($e);
 
             return response()->json([
-                'message' => 'Failed to send registration credentials email: ' . $e->getMessage(),
-            ], 500);
+                'message' => 'Registration could not be completed. Please try again later.',
+            ], 503);
         }
 
         return response()->json([

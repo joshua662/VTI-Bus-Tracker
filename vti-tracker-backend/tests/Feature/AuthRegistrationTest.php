@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\AccountCredentialsMail;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -14,7 +12,7 @@ class AuthRegistrationTest extends TestCase
 
     public function test_user_can_register_and_receive_credentials_email(): void
     {
-        Mail::fake();
+        config(['app.frontend_url' => 'https://tracker.test/']);
 
         $response = $this->postJson('/api/register', [
             'first_name' => 'Joshua',
@@ -22,32 +20,30 @@ class AuthRegistrationTest extends TestCase
             'last_name' => 'Cruz',
             'gender' => 'Male',
             'birth_date' => '2000-01-15',
-            'email' => 'jshua8320@gmail.com',
+            'email' => 'joshua@example.test',
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('message', 'Registration complete. Credentials were sent to the registered email.')
-            ->assertJsonPath('user.email', 'jshua8320@gmail.com')
+            ->assertJsonPath('user.email', 'joshua@example.test')
             ->assertJsonPath('user.username', 'joshua.cruz');
 
         $this->assertDatabaseHas('users', [
-            'email' => 'jshua8320@gmail.com',
+            'email' => 'joshua@example.test',
             'username' => 'joshua.cruz',
             'first_name' => 'Joshua',
             'last_name' => 'Cruz',
         ]);
 
-        $sentPassword = null;
-
-        Mail::assertSent(AccountCredentialsMail::class, function (AccountCredentialsMail $mail) use (&$sentPassword) {
-            $sentPassword = $mail->plainPassword;
-
-            return $mail->hasTo('jshua8320@gmail.com')
-                && $mail->username === 'joshua.cruz'
-                && strlen($mail->plainPassword) === 12;
-        });
-
-        $this->assertNotNull($sentPassword);
+        $messages = Mail::mailer()->getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+        $email = $messages->first()->getOriginalMessage();
+        $this->assertSame('joshua@example.test', $email->getTo()[0]->getAddress());
+        $html = $email->getHtmlBody();
+        $this->assertStringContainsString('https://tracker.test/login', $html);
+        $this->assertStringContainsString('joshua.cruz', $html);
+        $this->assertSame(1, preg_match('/Password:<\/strong> ([a-zA-Z0-9]{12})</', $html, $matches));
+        $sentPassword = $matches[1];
 
         $loginResponse = $this->postJson('/api/login', [
             'username' => 'joshua.cruz',
@@ -56,7 +52,7 @@ class AuthRegistrationTest extends TestCase
 
         $loginResponse->assertOk()
             ->assertJsonPath('user.username', 'joshua.cruz')
-            ->assertJsonPath('user.email', 'jshua8320@gmail.com');
+            ->assertJsonPath('user.email', 'joshua@example.test');
 
         $badLogin = $this->postJson('/api/login', [
             'username' => 'joshua.cruz',
@@ -64,5 +60,43 @@ class AuthRegistrationTest extends TestCase
         ]);
 
         $badLogin->assertUnauthorized();
+    }
+
+    public function test_cancelled_mail_rolls_back_registration(): void
+    {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, fn () => false);
+
+        $this->assertRegistrationFails();
+    }
+
+    public function test_smtp_failure_rolls_back_registration_without_exposing_details(): void
+    {
+        $transport = \Mockery::mock(\Symfony\Component\Mailer\Transport\TransportInterface::class);
+        $transport->shouldReceive('send')->once()->andThrow(
+            new \Symfony\Component\Mailer\Exception\TransportException('Private SMTP error')
+        );
+        Mail::mailer()->setSymfonyTransport($transport);
+
+        $this->assertRegistrationFails();
+    }
+
+    public function test_log_mailer_cannot_register_accounts(): void
+    {
+        config(['mail.default' => 'log']);
+
+        $this->assertRegistrationFails();
+    }
+
+    private function assertRegistrationFails(): void
+    {
+        $this->postJson('/api/register', [
+            'first_name' => 'Joshua',
+            'last_name' => 'Cruz',
+            'gender' => 'Male',
+            'birth_date' => '2000-01-15',
+            'email' => 'cancelled@example.test',
+        ])->assertStatus(503)->assertDontSee('Private SMTP error');
+
+        $this->assertDatabaseMissing('users', ['email' => 'cancelled@example.test']);
     }
 }
