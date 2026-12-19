@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+.forgot-password-email {
+  color-scheme: dark;
+  caret-color: white;
+}
+
+.forgot-password-email:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: white;
+  /* Keep the translucent form visible beneath browser autofill. */
+  transition: background-color 0s 99999s;
+}
+
+@keyframes confirmation-in {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+}
+@keyframes confirmation-out {
+  to { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+@keyframes confirmation-dim { from { opacity: 0; } }
+@keyframes confirmation-clear { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-confirmation="opening"] {
+    animation: confirmation-in 340ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  [data-confirmation="closing"] {
+    animation: confirmation-out 220ms ease-in both;
+  }
+  [data-confirmation="opening"]::backdrop, [data-confirmation-backdrop="opening"] {
+    animation: confirmation-dim 260ms ease-out both;
+  }
+  [data-confirmation="closing"]::backdrop, [data-confirmation-backdrop="closing"] {
+    animation: confirmation-clear 220ms ease-in both;
+  }
+}
+
 @layer utilities {
   [data-theme="dark"] {
     color-scheme: dark;

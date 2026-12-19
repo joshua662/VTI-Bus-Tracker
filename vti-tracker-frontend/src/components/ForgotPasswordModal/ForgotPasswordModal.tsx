@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import axios from "axios";
 import loginBackdrop from "../../assets/login-scene.jpg";
 import puebloDePanayLogo from "../../assets/ygbc-logo.png";
 import ForgotPasswordSuccessModal from "./ForgotPasswordSuccessModal";
@@ -32,6 +33,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
             if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
             setIsAnimatingOut(false);
             setIsMounted(true);
+            setSubmittedEmail("");
             setEmail("");
         } else if (isMounted) {
             setIsAnimatingOut(true);
@@ -48,20 +50,17 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
     const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        const enteredEmail = email.toLowerCase();
+        const enteredEmail = email.trim().toLowerCase();
         
         try {
-            // Simulate network latency / dispatch password reset request
-            await new Promise((resolve) => setTimeout(resolve, 800));
+            await axios.post(`${import.meta.env.VITE_API_BASE_URL ?? ""}/api/forgot-password`, { email: enteredEmail });
             setLoading(false);
             setSubmittedEmail(enteredEmail);
             setSuccessModalVisible(true);
             setEmail("");
-        } catch (error: any) {
+        } catch {
             setLoading(false);
-            // Even on error, we might want to just show success to prevent email enumeration,
-            // but if it's a network error we show a toast.
-            const errorMsg = error?.response?.data?.message || "An error occurred while sending the request. Please try again.";
+            const errorMsg = "Could not request a new password. Please try again later.";
             setToastMessage(errorMsg);
             setToastFailed(true);
             setToastVisible(true);
@@ -86,15 +85,6 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
                 isFailed={toastFailed}
                 onClose={() => setToastVisible(false)}
                 overlay={false}
-            />
-
-            <ForgotPasswordSuccessModal
-                isVisible={successModalVisible}
-                onClose={() => {
-                    setSuccessModalVisible(false);
-                    onClose();
-                }}
-                email={submittedEmail}
             />
 
             <div
@@ -217,6 +207,11 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
                             borderLeft: "1px solid rgba(139, 92, 246, 0.2)",
                         }}
                     >
+                        <ForgotPasswordSuccessModal
+                            isVisible={successModalVisible}
+                            onClose={() => setSuccessModalVisible(false)}
+                            email={submittedEmail}
+                        />
                         <div className="relative z-10">
                             {/* Close button */}
                             <button
@@ -251,7 +246,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
                                     }}
                                 />
                                 <p className="mt-5 text-white/60 text-[14px] leading-relaxed max-w-[360px]">
-                                    Enter your email so that we can send you a password reset link.
+                                    Enter your registered email to receive a new password. Sign in with it within 60 minutes to activate it.
                                 </p>
                             </div>
 
@@ -270,7 +265,7 @@ const ForgotPasswordModal = ({ isOpen, onClose }: ForgotPasswordModalProps) => {
                                         <input
                                             id="email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                                             placeholder="e.g. username@example.com" required
-                                            className="min-w-0 flex-1 border-0 bg-transparent py-3 text-[14.5px] text-white outline-none placeholder:text-white/30"
+                                            className="forgot-password-email min-w-0 flex-1 border-0 bg-transparent py-3 text-[14.5px] text-white outline-none placeholder:text-white/30"
                                         />
                                         <svg className="mb-1 h-[18px] w-[18px] shrink-0 text-violet-300/60" viewBox="0 0 24 24" fill="none" aria-hidden>
                                             <path d="M4 7h16v10H4V7Zm0 0 8 6 8-6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />

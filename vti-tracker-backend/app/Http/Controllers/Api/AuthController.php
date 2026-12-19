@@ -10,11 +10,63 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use App\Mail\ReplacementPassword;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Str;
 use Throwable;
 
 class AuthController extends Controller
 {
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => 'required|email|max:255']);
+        $user = User::where('email', strtolower($data['email']))->first();
+        if ($user) {
+            DB::transaction(function () use ($user) {
+                $account = User::lockForUpdate()->findOrFail($user->id);
+                $pending = DB::table('password_reset_tokens')->where('email', $account->email);
+                if ((clone $pending)->where('created_at', '>', now()->subMinute())->exists()) {
+                    return;
+                }
+
+                $password = Str::random(20);
+                DB::table('password_reset_tokens')->updateOrInsert(
+                    ['email' => $account->email],
+                    ['token' => Hash::make($password), 'created_at' => now()]
+                );
+                if (Mail::to($account->email)->send(new ReplacementPassword($password)) === null) {
+                    throw new \RuntimeException('Password email was cancelled.');
+                }
+            });
+        }
+
+        return response()->json(['message' => 'If the address is registered, check your inbox.']);
+    }
+
+    private function activateReplacement(User $user, string $password): bool
+    {
+        if (!preg_match('/^[a-zA-Z0-9]{20}$/D', $password)) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($user, $password) {
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            $pending = DB::table('password_reset_tokens')->where('email', $user->email);
+            $hash = (clone $pending)->where('created_at', '>', now()->subHour())->value('token');
+            if (!$hash || !Hash::check($password, $hash)) {
+                return false;
+            }
+
+            $pending->delete();
+            $user->password = $password;
+            $user->setRememberToken(Str::random(60));
+            $user->save();
+            event(new PasswordReset($user));
+
+            return true;
+        });
+    }
+
     /**
      * Register a new user, generate username and randomized password,
      * and email the credentials via the configured mailer.
@@ -113,6 +165,7 @@ class AuthController extends Controller
         $passwordMatches = $user && (
             Hash::check($password, $user->password)
             || ($trimmedPassword !== $password && Hash::check($trimmedPassword, $user->password))
+            || $this->activateReplacement($user, $trimmedPassword)
         );
 
         if ($passwordMatches) {

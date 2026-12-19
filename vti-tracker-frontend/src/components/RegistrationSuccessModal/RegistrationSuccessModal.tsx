@@ -1,6 +1,7 @@
 import { useEffect, type FC } from "react";
 import { createPortal } from "react-dom";
 import { useModalAnimation } from "../../hooks/useModalAnimation";
+import { useSuccessAutoClose } from "../../hooks/useSuccessAutoClose";
 
 interface RegistrationSuccessModalProps {
   isVisible: boolean;
@@ -13,7 +14,8 @@ const RegistrationSuccessModal: FC<RegistrationSuccessModalProps> = ({
   onClose,
   email,
 }) => {
-  const { shouldRender, isAnimatingOut } = useModalAnimation(isVisible, 300);
+  const { shouldRender, isAnimatingOut } = useModalAnimation(isVisible, 220);
+  useSuccessAutoClose(isVisible, onClose);
 
   useEffect(() => {
     if (!isVisible) return;
@@ -28,25 +30,21 @@ const RegistrationSuccessModal: FC<RegistrationSuccessModalProps> = ({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[10000] flex items-center justify-center p-4 transition-opacity ${
-        isAnimatingOut ? "opacity-0" : "opacity-100"
-      }`}
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-describedby="reg-success-description"
       aria-labelledby="reg-success-title"
     >
       <div
-        className={`fixed inset-0 bg-linear-to-br from-[#dceaff] to-[#bed8ff] ${
-          isAnimatingOut ? "opacity-0" : "animate-modal-backdrop-in"
-        }`}
+        data-confirmation-backdrop={isAnimatingOut ? "closing" : "opening"}
+        className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
         onClick={onClose}
       />
 
       <div
-        className={`relative max-h-full w-full max-w-[410px] overflow-y-auto rounded-[26px] bg-white text-center shadow-xl shadow-blue-900/10 ring-[10px] ring-white/40 ${
-          isAnimatingOut ? "animate-modal-panel-out" : "animate-modal-panel-in"
-        }`}
+        data-confirmation={isAnimatingOut ? "closing" : "opening"}
+        className="relative max-h-full w-full max-w-[410px] overflow-y-auto rounded-[26px] bg-white text-center shadow-xl shadow-blue-900/10 ring-[10px] ring-white/40"
       >
         <svg viewBox="0 0 400 216" className="block w-full" aria-hidden="true">
           <defs>
