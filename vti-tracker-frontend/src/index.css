@@ -291,8 +291,7 @@ body {
 
 /* Backdrop blur and distortion layer */
 .liquid-glass-card::after,
-.modal-glass::after,
-.fleet-dialog::after {
+.modal-glass::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -321,7 +320,7 @@ body {
 
 
 /* Native dialogs retain their browser positioning. */
-.modal-glass, .fleet-dialog {
+.modal-glass {
   isolation: isolate;
   border-radius: 28px;
   background: rgba(14, 12, 36, .62);
@@ -329,6 +328,6 @@ body {
     0 0 21px -8px rgba(255,255,255,.3), 0 24px 64px rgba(6,3,20,.32);
 }
 
-.modal-glass-light, .fleet-dialog {
+.modal-glass-light {
   background: rgba(255,255,255,.78);
 }

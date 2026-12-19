@@ -1,7 +1,7 @@
 import { roofLayer } from "./roofLayer";
 import { lineColors, styleStreets } from "./streetStyle";
 
-// Two storeys per tile. Wider storefronts on low buildings, recessed bays
+// Two storeys per tile. Painted plaster on low buildings, recessed bays
 // on mid-rise buildings, and continuous glazing on tall towers.
 function facadePattern(kind, lit) {
   const canvas = document.createElement("canvas");
@@ -13,16 +13,18 @@ function facadePattern(kind, lit) {
   };
   const bays = kind === "low" ? 2 : kind === "mid" ? 3 : 4;
   const step = 128 / bays;
-  const inset = kind === "tower" ? 1 : kind === "low" ? 14 : 9;
+  const inset = kind === "tower" ? 2 : kind === "low" ? 16 : 8;
   const glass = step - 2 * inset;
   paint("#dfded3", 0, 0, 128, 128);
-  if (kind !== "tower") {
+  if (kind === "mid") {
     for (let row = 0; row < 16; row++) {
       paint("#c7c4b9", 0, row * 8, 128, 1);
       for (let x = row % 2 * 16; x < 128; x += 32) paint("#bcbdb4", x, row * 8, 1, 8);
     }
   }
   for (const y of [0, 64]) {
+    if (kind === "low") paint(y ? "#e5d9c6" : "#f6f0df", 0, y, 128, 64);
+    if (kind === "tower") paint("#607986", 0, y, 128, 64);
     paint("#857e76", 0, y, 128, 3);
     paint("#e3dad0", 0, y + 3, 128, 6);
     for (let bay = 0; bay < bays; bay++) {
@@ -44,35 +46,31 @@ function facadePattern(kind, lit) {
       }
       const value = 86 + ((bay * 29 + y) % 42);
       const reflection = ctx.createLinearGradient(x, y + 9, x + 12, y + 53);
-      reflection.addColorStop(0, "#263541");
+      reflection.addColorStop(0, kind === "tower" ? "#bcd9de" : "#263541");
       reflection.addColorStop(0.58, `rgb(${value - 14} ${value} ${value + 12})`);
       reflection.addColorStop(0.59, "#92a6ac");
       reflection.addColorStop(1, "#455966");
-      if (kind !== "tower") {
+      if (kind === "low") {
+        paint("#b4a795", x - 4, y + 15, glass + 8, 33);
+        paint("#fdfaf1", x - 3, y + 14, glass + 6, 32);
+        paint("#34434b", x, y + 16, glass, 28);
+        paint(reflection, x + 2, y + 18, glass - 4, 24);
+        paint("#35424b", x + glass / 2 - 1, y + 18, 2, 24);
+        paint("#c6bba6", x - 6, y + 46, glass + 12, 3);
+        paint("#fffdf5", x - 6, y + 44, glass + 12, 2);
+        paint("#b2a998", x - inset, y + 59, step, 5);
+        continue;
+      }
+      if (kind === "mid") {
         paint("#c2bdae", x - inset, y + 8, 3, 47);
         paint("#fffdf3", x - inset + 4, y + 8, 3, 47);
         paint("#b2ae9f", x - 3, y + 8, glass + 6, 49);
-      }
-      ctx.save();
-      if (kind === "low") {
-        // Arched stone lintels and a recessed reveal on street-facing bays.
-        const center = x + glass / 2;
-        ctx.beginPath();
-        ctx.arc(center, y + 28, glass / 2 + 1, Math.PI, 2 * Math.PI);
-        ctx.lineTo(x + glass + 1, y + 55);
-        ctx.lineTo(x - 1, y + 55);
-        ctx.closePath();
-        ctx.strokeStyle = "#fbf8ec";
-        ctx.lineWidth = 6;
-        ctx.stroke();
-        ctx.clip();
       }
       paint("#313638", x - 1, y + 9, glass + 2, 46);
       paint(reflection, x + 2, y + 12, glass - 3, 41);
       paint("#34424a", x + glass / 2 - 1, y + 12, 2, 41);
       paint("#394650", x, y + 27, glass, 2);
       paint("rgba(23,31,41,.34)", x + 1, y + 12, 4, 41);
-      ctx.restore();
       paint("#fdfbf3", x - 3, y + 53, glass + 6, 2);
       paint("#b6b1aa", x - inset, y + 55, step, 4);
       paint("#fff", x - inset, y + 58, step, 5);
@@ -123,7 +121,7 @@ function addArchitecture(map, building) {
   const height = ["max", base, ["to-number", ["get", "render_height"], 4]];
   const cornice = ["max", base, ["-", height, 0.45]];
   for (const kind of ["low", "mid", "tower"]) {
-    map.addImage("city-" + kind, facadePattern(kind), { pixelRatio: 5 });
+    map.addImage("city-" + kind, facadePattern(kind), { pixelRatio: kind === "low" ? 4 : 3.6 });
   }
   map.addImage("city-terrace", terracePattern(), { pixelRatio: 2 });
   // Overlapping silhouettes keep the darkest shade close to the foundation.
@@ -216,7 +214,11 @@ export function applyCityStyle(map) {
         } else {
           setLayout("text-variable-anchor", id === "place-names"
             ? ["right", "left", "top", "bottom"] : ["top", "bottom", "right", "left"]);
-          if (id !== "terminal-names") setLayout("text-radial-offset", id === "place-names" ? 1.1 : 0.5);
+          if (id === "place-names") {
+            setLayout("text-radial-offset", ["interpolate", ["exponential", 2], ["zoom"], 16, 1.1,
+              19, ["match", ["get", "id"], "n3051278479", 8, "w492705205", 5,
+                ["case", ["==", ["get", "type"], "stop"], 2.1, 1.1]]]);
+          } else if (id !== "terminal-names") setLayout("text-radial-offset", .5);
         }
         setLayout("text-offset", null);
         setLayout("text-letter-spacing", 0.01);

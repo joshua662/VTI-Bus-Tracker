@@ -1,3 +1,141 @@
+.fleet-dialog {
+  margin: auto;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color-scheme: light;
+  color: #203440;
+  background: #fff;
+  border: 1px solid #e5e9ec;
+  border-radius: 1rem;
+  box-shadow: 0 18px 60px #101b2a26, 0 2px 6px #101b2a0d;
+}
+
+.fleet-dialog::backdrop {
+  background: rgb(15 23 42 / 40%);
+}
+
+.fleet-dialog[data-tone="green"] {
+  --accent: #187859;
+  --tint: #e9f9f2;
+  --button: #208461;
+}
+
+.fleet-dialog[data-tone="amber"] {
+  --accent: #c16e10;
+  --tint: #fff5e7;
+  --button: #f4a13a;
+  --button-text: #422609;
+}
+
+.fleet-dialog[data-tone="red"] {
+  --accent: #c53f52;
+  --tint: #fff0f2;
+  --button: #c53f52;
+}
+
+.fleet-action-icon {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  margin-inline: auto;
+  border-radius: 1.125rem;
+  color: var(--accent);
+  background: var(--tint);
+}
+
+.fleet-close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: white;
+  cursor: pointer;
+  background: radial-gradient(circle, #686f73 11px, transparent 12px);
+}
+
+.fleet-dialog form .fleet-close,
+.fleet-dialog > .fleet-close {
+  position: absolute;
+  top: .375rem;
+  right: .375rem;
+}
+
+.fleet-field {
+  display: block;
+  position: relative;
+  margin-top: .45rem;
+}
+
+.fleet-field svg {
+  position: absolute;
+  left: .875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #677c88;
+  pointer-events: none;
+}
+
+.fleet-field :is(input, select) {
+  width: 100%;
+  height: 2.875rem;
+  padding: 0 .75rem 0 2.65rem;
+  border: 1px solid #cdd7dc;
+  border-radius: .625rem;
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+.fleet-field input::placeholder { color: #74838c; }
+.fleet-field [aria-invalid="true"] { border-color: #c53f52; }
+.fleet-dialog :focus-visible { outline: 2px solid #305667; outline-offset: 2px; }
+
+.fleet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.fleet-actions button {
+  min-height: 2.875rem;
+  padding: .625rem .75rem;
+  border-radius: .75rem;
+  background: #f2f4f5;
+  font-size: .9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fleet-actions button:last-child {
+  background: var(--button);
+  color: var(--button-text, white);
+}
+
+.fleet-actions button:enabled:hover, .fleet-close:enabled:hover { filter: brightness(.94); }
+.fleet-actions button:disabled, .fleet-close:disabled { opacity: .6; cursor: wait; }
+
+@media (width < 40rem) {
+  .fleet-dialog { scroll-padding-bottom: 5rem; }
+  .fleet-field { margin-top: .25rem; }
+  .fleet-field :is(input, select) { height: 2.75rem; }
+  .fleet-action-icon { width: 3rem; height: 3rem; }
+  .fleet-actions {
+    position: sticky;
+    bottom: 0;
+    margin: .25rem -1.25rem 0;
+    padding: 1rem 1.25rem 1.25rem;
+    gap: .75rem;
+  }
+  .fleet-actions button { padding-inline: .375rem; font-size: .875rem; }
+}
+
+@media (width < 27rem) {
+  .fleet-dialog[data-tone="red"] .fleet-actions { grid-template-columns: 1fr; }
+}
+
 .fleet-dialog[open] {
   animation: fleet-enter 220ms cubic-bezier(.2,.8,.2,1) both;
 }
@@ -22,15 +160,35 @@
   .fleet-dialog[open], .fleet-dialog[open]::backdrop { animation-duration: 1ms; }
 }
 
-[data-theme="light"] .fleet-dialog {
-  color-scheme: light;
+@media (width < 48rem) {
+  .fleet-dialog th[scope="row"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .fleet-dialog td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+  }
+  .fleet-dialog td button {
+    flex: 1 0 auto;
+    justify-content: center;
+    margin: 0;
+  }
 }
 
 [data-theme="dark"] .fleet-dialog {
   color-scheme: dark;
   background-color: #192934;
   color: #edf5fa;
+  border-color: #384d5a;
 }
+
+[data-theme="dark"] .fleet-dialog[data-tone="green"] { --accent: #80e1c0; --tint: #183f39; }
+[data-theme="dark"] .fleet-dialog[data-tone="amber"] { --accent: #ffc369; --tint: #493421; }
+[data-theme="dark"] .fleet-dialog[data-tone="red"] { --accent: #ffadb6; --tint: #4a2931; }
+[data-theme="dark"] .fleet-actions button:first-child { background: #304958; }
+[data-theme="dark"] .fleet-field svg, [data-theme="dark"] .fleet-field input::placeholder { color: #9eb4c0; }
 
 [data-theme="dark"] .fleet-dialog::backdrop {
   background-color: rgb(3 10 16 / 68%);
@@ -39,6 +197,7 @@
 [data-theme="dark"] .fleet-dialog :is(input, select) {
   background-color: #101e28;
   color: #edf5fa;
+  border-color: #496270;
 }
 
 [data-theme="dark"] .fleet-dialog :focus-visible {

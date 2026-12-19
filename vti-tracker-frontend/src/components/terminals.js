@@ -1,4 +1,6 @@
 import { MercatorCoordinate } from "maplibre-gl";
+import { cityMesh } from "./cityMesh.js";
+import { bench } from "./waitingSheds.js";
 
 // OSM way/node IDs correspond to the labels in panay.json. Each hall is
 // [east, north, angle from east, length, width, eaves, roof spans] in metres
@@ -84,6 +86,7 @@ function glassVault(point, face, length, mid, span, height, bays) {
 }
 
 export function addTerminals(vertices, bounds, origin, unit) {
+  const mesh = cityMesh(vertices);
   for (const site of Object.values(terminalSites)) {
     if (!bounds.contains(site.origin)) continue;
     const ref = MercatorCoordinate.fromLngLat(site.origin);
@@ -136,9 +139,19 @@ export function addTerminals(vertices, bounds, origin, unit) {
           box(u - 0.24, line - 0.24, 0.48, 0.48, 0.18, height, 0.92);
           box(u - .38, line - .38, .76, .76, .18, .85, .66);
           box(u - .38, line - .38, .76, .76, height - 1.35, height - .92, .86);
-          if (i === bays || width <= 5) continue;
+          if (i === bays) continue;
+          const center = (i + .5) * step;
+          if (width > 5 || side === -1) {
+            const seat = width > 5 ? edge + side * 1.05 : width / 2;
+            bench(mesh.box, (a, b, z) => point(center + a, seat - b * side, z + .18), Math.min(3.5, step - 1));
+            mesh.box(point, center - 1.2, line - side * .62 - .13, 2.4, .26, height - 1.15, height - 1, 13);
+            mesh.glow(point, center, line + side * .75, .23, 3.3);
+          }
+          if (width <= 5) continue;
+          box(i * step + .48, line - .08, 1.35, .16, height - 2, height - 1.16, 2.6);
+          box(center - 1.5, line + side * .25 - .1, 3, .2, .18, .215, 2.55);
           // Glazed waiting room behind the loading colonnade.
-          box(i * step + 0.25, edge - 0.26, step - 0.5, 0.52, 1, height - 1.3, 0.32);
+          mesh.box(point, i * step + 0.25, edge - 0.26, step - 0.5, 0.52, 1, height - 1.3, 30.32);
           box(i * step + 0.18, edge - 0.32, 0.2, 0.64, 0.18, height, 0.86);
         }
       }

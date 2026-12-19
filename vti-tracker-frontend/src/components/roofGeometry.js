@@ -1,7 +1,11 @@
 import { addTrees } from "./trees";
 import { addStreets } from "./streets";
 import { addTerminals } from "./terminals";
-import { addLandmarks } from "./landmarks";
+import { addLandmarks, addChurch } from "./landmarks";
+import { buildingSites, contains, fitPlan } from "./buildingSites";
+import { addSchoolFlags } from "./schoolFlags";
+import { addMarket, matchMarkets, addPassiMall, addDumarao } from "./panaySites";
+import { addCivicFacade } from "./civicBuildings";
 import { MercatorCoordinate } from "maplibre-gl";
 
 // Architectural accents only. The vector tiles supply footprints and heights,
@@ -35,7 +39,58 @@ function serviceCore(ring) {
   return (u, v, z) => [x + u * cos - v * sin, y + u * sin + v * cos, z];
 }
 
-function addRoof(vertices, ring, height, hasHoles, variant) {
+// A glazed shopping arcade with curved ribs and smaller parallel light wells.
+function addMall({ point, length, width }, height, face, block) {
+  const project = (x, y, z) => point(x, y, height + z);
+  const span = Math.min(120, length * .76);
+  const radius = Math.min(12, width * .31, span * .24);
+  function arcade(y, run, r) {
+    const start = -run / 2, end = run / 2;
+    // Contact shadow beneath the edge of the raised glazing.
+    const spread = Math.min(.95, width * .5 - Math.abs(y) - r, (length - run) / 2);
+    face(project(start - spread, y - r - spread, .08), project(end + spread, y - r - spread, .08),
+      project(end + spread, y + r + spread, .08), project(start - spread, y + r + spread, .08), 18.62);
+    block(start - .6, y - r - .55, run + 1.2, r * 2 + 1.1, .22, .38, project);
+    block(start - .35, y - r - .3, run + .7, r * 2 + .6, 1, .98, project);
+    const curve = (x, i, offset = 0) => {
+      const angle = Math.PI * i / 12;
+      return project(x, y + (r + offset) * Math.cos(angle), 1 + (r * .62 + offset) * Math.sin(angle));
+    };
+    const bays = Math.ceil(run / Math.min(5, r));
+    for (let i = 0; i < 12; i++) {
+      const glass = 16.26 + .43 * Math.sin(Math.PI * (i + .5) / 12) + i * .014;
+      face(curve(start, i), curve(end, i), curve(end, i + 1), curve(start, i + 1), glass);
+      face(curve(start, i), curve(end, i), curve(end, i + .09, .06), curve(start, i + .09, .06), .46);
+      for (let j = 0; j <= bays; j++) {
+        const x = start + j * run / bays;
+        const rib = j % 3 ? .07 : .17;
+        face(curve(x - rib, i, .09), curve(x + rib, i, .09),
+          curve(x + rib, i + 1, .09), curve(x - rib, i + 1, .09), j % 3 ? .54 : .96);
+      }
+      for (const x of [start, end]) {
+        const center = project(x, y, 1);
+        face(center, curve(x, i), curve(x, i + 1), center, 16.24 + (i % 2) * .14);
+      }
+    }
+  }
+  arcade(0, span, radius);
+  if (width > 23) {
+    for (const side of [-1, 1]) {
+      arcade(side * width * .403, span * .68, width * .064);
+    }
+  }
+  if (length > 40 && width > 12) {
+    for (const end of [-1, 1]) {
+      const x = end * (span / 2 + 2.5);
+      for (let y = -width * .32; y < width * .32; y += 4) {
+        block(x - 1.35, y, 2.7, 2.7, 1.4, .93, project);
+        block(x - .95, y + .4, 1.9, 1.9, 1.48, .38, project);
+      }
+    }
+  }
+}
+
+function addRoof(vertices, ring, height, hasHoles, variant, site, plan) {
   const vertex = (point, shade) => vertices.push(point[0], point[1], point[2], shade);
   function face(a, b, c, d, shade) {
     vertex(a, shade);
@@ -48,9 +103,35 @@ function addRoof(vertices, ring, height, hasHoles, variant) {
 
   // Trim the edge of every roof, including irregular and curved footprints.
   const top = height + (height > 6 ? 0.48 : 0.12);
+  const mall = site?.kind === "mall" && plan && plan.length >= 16;
+  const church = site?.kind === "church" && addChurch(vertices, site, plan, height);
   for (let i = 1; i < ring.length; i++) {
     const a = ring[i - 1], b = ring[i];
     face([...a, height - 0.28], [...b, height - 0.28], [...b, top], [...a, top], 0.35);
+    if ((mall || church) && distance(a, b) > .5) {
+      // Vector tile exteriors wind clockwise in the map's y-down coordinates.
+      const length = distance(a, b);
+      const dx = (b[0] - a[0]) / length, dy = (b[1] - a[1]) / length;
+      const wall = (u, v, z) => [a[0] + dx * u + dy * v, a[1] + dy * u - dx * v, z];
+      const fascia = (base, z, depth, shade) => face(wall(0, depth, base), wall(length, depth, base),
+        wall(length, depth, z), wall(0, depth, z), shade);
+      if (church) {
+        // Carry the church masonry down over the tile's residential window pattern.
+        fascia(0, top, .08, .77 + .12 * dx - .07 * dy);
+        fascia(0, .7, .12, .56);
+        fascia(top - .4, top, .14, .95);
+        continue;
+      }
+      fascia(top - 1.8, top, .15, .98);
+      fascia(top - 1.8, top - 1.36, .2, 16.15);
+      const canopy = Math.min(4, height * .54);
+      fascia(.12, canopy, .12, 30.4);
+      for (let u = 0; u < length - .35; u += 3) {
+        face(wall(u, .22, 0), wall(u + .3, .22, 0), wall(u + .3, .22, canopy), wall(u, .22, canopy), .91);
+      }
+      face(wall(0, 0, canopy), wall(length, 0, canopy), wall(length, 1.2, canopy), wall(0, 1.2, canopy), 16.72);
+      fascia(canopy - .25, canopy, 1.2, .95);
+    }
     if (ring.length !== 5) {
       const length = distance(a, b);
       if (length < .5) continue;
@@ -60,6 +141,11 @@ function addRoof(vertices, ring, height, hasHoles, variant) {
         [b[0] + dy, b[1] - dx, top], [a[0] + dy, a[1] - dx, top], .95);
     }
   }
+  if (mall) {
+    addMall(plan, height, face, block);
+    return;
+  }
+  if (church || site?.kind === "hall" || site?.kind === "passiWing") return;
   if (hasHoles) return;
   if (ring.length !== 5) {
     const local = serviceCore(ring);
@@ -112,19 +198,22 @@ function addRoof(vertices, ring, height, hasHoles, variant) {
 
   // Gabled or hipped metal roofs, using the footprint to keep the same
   // profile and finish when a tile is rebuilt.
-  if (height <= 6 && width < 22) {
+  const school = site?.kind === "school";
+  if ((height <= 6 || (school && height < 15)) && width < 22) {
     const hip = width > 7 && variant % 3 !== 0 ? width * .37 : 0;
     const rise = Math.min(3.2, width * (hip ? .24 : .19));
     const half = width / 2;
+    // Mix weathered zinc, clay, blue steel, and muted green metal.
+    const finish = school ? 25 : [0, 26, 27, 29, 0, 28, 29, 27, 0][variant % 9];
     for (const x of [0, length]) {
-      const shade = hip ? (x ? .55 : .77) : .75;
+      const shade = hip ? finish + (x ? .42 : .69) : .87;
       vertex(point(x, 0, 0), shade);
       vertex(point(x, width, 0), shade);
       vertex(point(x ? length - hip : hip, half, rise), shade);
     }
     const light = a[0] + b[0] < c[0] + d[0];
     for (const y of [0, width]) {
-      const shade = ((y === 0) === light ? .86 : .68) - (variant % 4) * .037;
+      const shade = finish + ((y === 0) === light ? .86 : .56) - (variant % 4) * .035;
       face(point(0, y, 0), point(length, y, 0),
         point(length - hip, half, rise), point(hip, half, rise), shade);
       for (let x = 1.5; x < length - 0.1; x += 1.5) {
@@ -132,11 +221,24 @@ function addRoof(vertices, ring, height, hasHoles, variant) {
         const t = hip ? 1 - Math.abs(x - ridgeX) / hip : 1;
         const endY = y + (half - y) * t;
         face(point(x, y, 0.04), point(x + 0.09, y, 0.04),
-          point(x + .09, endY, rise * t + .04), point(x, endY, rise * t + .04), shade - .22);
+          point(x + .09, endY, rise * t + .04), point(x, endY, rise * t + .04), shade - .19);
       }
+      const eave = y ? width + .24 : -.24;
+      face(point(0, eave, -.28), point(length, eave, -.28), point(length, eave, 0), point(0, eave, 0), .87);
+      face(point(0, eave, 0), point(length, eave, 0), point(length, y, 0), point(0, y, 0), .4);
     }
     face(point(hip, half - .14, rise), point(length - hip, half - .14, rise),
       point(length - hip, half + .14, rise), point(hip, half + .14, rise), .52);
+    if (!school && height >= 3 && length <= 24) {
+      const x = length * (variant % 2 ? .34 : .66);
+      const side = variant % 5 < 2 ? -1 : 1;
+      const entry = (u, v, z) => point(x + u, half + side * (half + v), z - top);
+      const lintel = Math.min(height - .45, 3.15);
+      face(entry(-1, .05, 0), entry(1, .05, 0), entry(1, .05, lintel), entry(-1, .05, lintel), .89);
+      face(entry(-.68, .09, 0), entry(.68, .09, 0), entry(.68, .09, lintel - .24), entry(-.68, .09, lintel - .24), .29);
+      face(entry(-1.25, 0, lintel), entry(1.25, 0, lintel),
+        entry(1.25, .82, lintel - .23), entry(-1.25, .82, lintel - .23), finish + .69);
+    }
     return;
   }
 
@@ -147,8 +249,18 @@ function addRoof(vertices, ring, height, hasHoles, variant) {
   block(length - 0.3, 0.3, 0.3, width - 0.6, 0.35, 0.97);
   if (width > 9 && length > 14) {
     block(2, 2, 5, 3.5, 2.2, 0.97);
+    block(2.3, 2.3, 4.4, 2.9, 2.25, .72);
     for (let x = 9; x < Math.min(19, length - 3); x += 3) {
       block(x, 2.5, 1.8, 2, 1, 0.8);
+      block(x + .25, 2.8, 1.3, 1.4, 1.06, .39);
+    }
+    if (width >= 14 && variant % 3 === 0) {
+      for (let y = 8; y < Math.min(16, width - 3); y += 2.6) {
+        for (let x = 3; x < Math.min(24, length - 4); x += 1.45) {
+          face(point(x, y, .15), point(x + 1.35, y, .15),
+            point(x + 1.35, y + 2.1, .63), point(x, y + 2.1, .63), 16.08);
+        }
+      }
     }
   }
 }
@@ -164,6 +276,13 @@ export function buildRoofs(map, source, sourceLayer) {
   }
   const seen = new Set();
   const buildings = [];
+  const project = coord => {
+    const p = MercatorCoordinate.fromLngLat(coord);
+    return [(p.x - origin.x) / unit, (p.y - origin.y) / unit];
+  };
+  const { findSite, plazas, schools, markets } = buildingSites(map, source, project);
+  const west = bounds.getWest(), east = bounds.getEast();
+  const north = bounds.getNorth(), south = bounds.getSouth();
   // Vector tiles group many buildings with the same height into one MultiPolygon.
   for (const feature of map.querySourceFeatures(source, { sourceLayer })) {
     const { render_height: height, hide_3d: hidden } = feature.properties;
@@ -173,28 +292,52 @@ export function buildRoofs(map, source, sourceLayer) {
     if (type !== "Polygon" && type !== "MultiPolygon") continue;
     for (const polygon of polygons) {
       const outline = polygon[0];
-      if (outline.length < 4 || !outline.some((p) => bounds.contains(p))) continue;
+      if (outline.length < 4) continue;
+      // A large mall can fill the screen with all of its corners off-screen.
+      if (outline.every(p => p[0] < west) || outline.every(p => p[0] > east) ||
+          outline.every(p => p[1] < south) || outline.every(p => p[1] > north)) continue;
       const key = [outline[0], outline[1], outline.length, height].join(",");
       if (seen.has(key)) continue;
       seen.add(key);
       const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
       const ring = outline.map((coord) => {
-        const p = MercatorCoordinate.fromLngLat(coord);
-        const x = (p.x - origin.x) / unit, y = (p.y - origin.y) / unit;
+        const [x, y] = project(coord);
         box.left = Math.min(box.left, x);
         box.right = Math.max(box.right, x);
         box.top = Math.min(box.top, y);
         box.bottom = Math.max(box.bottom, y);
         return [x, y];
       });
-      buildings.push(box);
+      const holes = polygon.slice(1).map(path => path.map(project));
+      const site = feature.properties.render_min_height > 0 ? null : findSite(box, ring, holes);
       const variant = Math.round((outline[0][0] + outline[0][1]) * 1e6);
-      addRoof(vertices, ring, height, polygon.length > 1, variant);
+      buildings.push({ ...box, height, ring, holes, site, variant,
+        contains: (x, y) => contains(ring, x, y) && !holes.some(hole => contains(hole, x, y)) });
     }
   }
+  matchMarkets(markets, buildings);
+  for (const { ring, holes, height, site, variant } of buildings) {
+    if (site?.kind === "market") {
+      addMarket(vertices, ring, height);
+      continue;
+    }
+    if (site?.kind === "hall" || site?.kind === "school") addCivicFacade(vertices, ring, height, site, plazas);
+    if (site?.kind === "bandstand" && height <= 8) {
+      const radius = Math.max(...ring.map(([x, y]) => Math.hypot(x - site.x, y - site.y)));
+      if (radius <= 10) {
+        Object.assign(site, { radius, height });
+        continue;
+      }
+    }
+    const plan = (site?.kind === "mall" || site?.kind === "church") && fitPlan(ring, holes, site);
+    addRoof(vertices, ring, height, holes.length > 0, variant, site, plan);
+  }
+  addSchoolFlags(vertices, schools, buildings, bounds);
+  addPassiMall(vertices, bounds, project);
   addLandmarks(vertices, bounds, origin, unit);
   addTerminals(vertices, bounds, origin, unit);
-  const roadside = addStreets(vertices, map, source, bounds, origin, unit, buildings);
+  const roadside = addStreets(vertices, map, source, bounds, origin, unit, buildings, plazas);
+  addDumarao(vertices, bounds, project, roadside, origin, unit);
   addTrees(vertices, bounds, origin, unit, roadside);
   return { origin, unit, data: new Float32Array(vertices) };
 }

@@ -23,6 +23,12 @@ export function addPlaceLabels(map) {
     if (id === "label_other") map.setLayerZoomRange(id, 9, 17);
     if (source === "poi") {
       const filters = ["all", ["!", ["in", names, ["literal", localNames]]]];
+      // Only the Passi branch has a custom label. Other CityMall branches
+      // share the short name in the tile feed.
+      filters.push(["any", ["!=", names, "CityMall"], ["!", ["within", {
+        type: "Polygon", coordinates: [[[122.6416,11.1016],[122.6425,11.1016],[122.6425,11.1025],
+          [122.6416,11.1025],[122.6416,11.1016]]],
+      }]]]);
       // The police post inside the northbound parcel is tagged with the
       // generic station name. Suppress that duplicate only on this site.
       filters.push(["any", ["!=", names, "Ceres Bus Terminal"],

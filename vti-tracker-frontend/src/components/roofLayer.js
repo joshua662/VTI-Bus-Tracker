@@ -35,7 +35,29 @@ const fragmentShader = `#version 300 es
     void main() {
       vec3 surface;
       vec2 uv = position.xy + position.z * vec2(.53,.79);
-      if (shade > 19.5) {
+      if (shade > 33.5) {
+        surface = vec3(.66,.76,.44) * (.94 + .11 * noise(uv * .62));
+      } else if (shade > 30.95) {
+        // Painted signs and Philippine flag fabric.
+        surface = shade > 32.5 ? vec3(1.,.82,.07) :
+          shade > 31.5 ? vec3(.81,.067,.15) : vec3(.015,.22,.66);
+      } else if (shade >= 30.) {
+        // Recessed church windows and storefront glazing.
+        float panel = shade - 30.;
+        surface = mix(vec3(.045,.095,.15), vec3(.42,.68,.74), panel);
+        if (night) {
+          color = vec4(mix(vec3(.57,.31,.13), vec3(1.,.86,.56), panel), 1.);
+          return;
+        }
+      } else if (shade > 24.5) {
+        // Standing-seam roofs. Integer selects the finish, fraction the light.
+        vec3 metal = vec3(.45,.61,.63);
+        if (shade > 26.) metal = vec3(.73,.39,.3);
+        if (shade > 27.) metal = vec3(.43,.55,.67);
+        if (shade > 28.) metal = vec3(.54,.61,.55);
+        if (shade > 29.) metal = vec3(.74,.72,.67);
+        surface = metal * (.47 + fract(shade) * .77 + noise(uv) * .09);
+      } else if (shade > 19.5) {
         // Reflective paint, black signal housing, and the three tinted lenses.
         vec3 pigment = night ? vec3(.76,.81,.83) : vec3(.99,.98,.94);
         if (shade > 20.5) pigment = vec3(.045,.06,.075);
@@ -75,7 +97,7 @@ const fragmentShader = `#version 300 es
         surface = -shade * vec3(.94,.35,.24);
       } else {
         surface = mix(vec3(.1,.15,.21), vec3(.96,.95,.91), clamp((shade - .18) / .82, 0., 1.));
-        surface *= .89 + .12 * noise(uv) + .10 * noise(uv * 5.);
+        surface *= .91 + .1 * noise(position.xy) + .08 * noise(vec2(position.x + position.y, position.z) * 4.);
       }
       if (night) surface *= vec3(.38,.5,.66);
       color = vec4(surface, 1.);

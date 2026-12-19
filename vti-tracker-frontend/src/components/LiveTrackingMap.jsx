@@ -1,4 +1,5 @@
 import { addPlaceLabels, showPlaces } from "./panayPlaces";
+import { MapSkeleton } from "./Skeleton/PortalSkeleton";
 import { downloadMap, resolutionRatio } from "./downloadMap";
 import { reserveLabelSpace } from "./labelClearance";
 import { applyCityStyle, showArchitecture, lightWindows } from "./cityStyle";
@@ -534,41 +535,23 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       ? "Snapped to Panay roads"
       : "Waiting for the road network";
 
+  const mapUnavailable = mapLoading || !!mapError;
   return (
     <div
-      className={`vti-live-map vti-city overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${
+      className={`vti-live-map vti-city isolate overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${
         isFullscreen
           ? "fixed inset-4 z-[9999]"
           : "relative h-[calc(100vh-12rem)] min-h-[480px]"
       }`}
     >
-      <div ref={mapContainerRef} className="absolute inset-0 z-0" />
+      <div ref={mapContainerRef} inert={mapUnavailable} className="absolute inset-0 z-0" />
       {mapError && (
-        <div role="alert" className="absolute inset-0 z-[850] grid place-items-center bg-slate-900/90 p-6 text-center text-white">
+        <div role="alert" className="absolute inset-0 z-[1200] grid place-items-center bg-slate-900/90 p-6 text-center text-white">
           {mapError}
         </div>
       )}
-      {/* Initial Map Loading Overlay (transparent glass backdrop) */}
-      <div
-        aria-hidden={!mapLoading || !!mapError}
-        className={`absolute inset-0 z-[850] flex flex-col items-center justify-center bg-transparent backdrop-blur-[2px] transition-opacity duration-300 ${
-          mapLoading && !mapError ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
-      >
-        <div className="flex flex-col items-center rounded-2xl border border-white/15 bg-slate-950/60 px-6 py-5 shadow-2xl backdrop-blur-md">
-          <div className="relative flex h-14 w-14 items-center justify-center">
-            <span className="absolute inset-0 rounded-full border-2 border-blue-400/30 animate-ping" />
-            <span className="h-11 w-11 rounded-full border-4 border-slate-700 border-t-blue-500 animate-spin" />
-          </div>
-          <div className="mt-3.5 text-sm font-semibold tracking-wide text-white">
-            Loading Panay Live Map...
-          </div>
-          <div className="mt-1 text-xs text-slate-300">
-            Loading place names and routes
-          </div>
-        </div>
-      </div>
-      <div className="vti-map-toolbar">
+      {mapLoading && !mapError && <MapSkeleton overlay />}
+      <div className="vti-map-toolbar" inert={mapUnavailable}>
         <div className="vti-map-group">
           <button type="button" className="vti-city-reset" title="Show all of Panay" onClick={showPanay}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3V6Zm7-3v15m6-12v15"/></svg>
@@ -601,7 +584,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
           </button>
         </div>
       </div>
-      <div className="vti-map-group vti-map-legend" role="group" aria-label="Places">
+      <div className="vti-map-group vti-map-legend" role="group" aria-label="Places" inert={mapUnavailable}>
         {Object.entries({ terminal: "Terminals", stop: "Bus stops", school: "Schools", river: "Rivers" })
           .map(([key, label]) => (
             <button key={key} type="button" aria-pressed={activeLayers[key]}
@@ -617,7 +600,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       {saveError && <div role="alert" className="absolute bottom-32 left-4 z-[1100] rounded-lg bg-white p-3 text-sm text-slate-900 shadow">
         Couldn’t export the map. Wait for tiles to load and try again.
       </div>}
-      <div className="pointer-events-none absolute inset-0 z-[1000]">
+      <div className="pointer-events-none absolute inset-0 z-[1000]" inert={mapUnavailable}>
         <div
           ref={overlayRef}
           className="vti-panel-shell pointer-events-none absolute top-16 left-3 flex max-h-[calc(100%-5rem)] items-start gap-3"

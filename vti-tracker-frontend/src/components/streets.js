@@ -1,6 +1,10 @@
 import maplibregl from "maplibre-gl";
 import { rampWidth, roadWidths, streetClasses } from "./streetStyle.js";
 import { addCrossings } from "./crossings.js";
+import { addBridge } from "./bridges.js";
+import { addPlazas } from "./plazas.js";
+import { addWaitingSheds } from "./waitingSheds.js";
+import { terminalSites } from "./terminals.js";
 
 const { MercatorCoordinate } = maplibregl;
 
@@ -48,13 +52,13 @@ function lamp(vertices, x, y, dx, dy) {
 
 // Test proposed planting and lighting sites against nearby road segments,
 // including driveways whose own centerlines don't get any street furniture.
-function onRoad(x, y, segment) {
+function onRoad(x, y, segment, buffer = .55) {
   const { startX, startY, dx, dy, length, halfWidth } = segment;
   const along = Math.min(length, Math.max(0, (x - startX) * dx + (y - startY) * dy));
-  return (x - startX - dx * along) ** 2 + (y - startY - dy * along) ** 2 < (halfWidth + .55) ** 2;
+  return (x - startX - dx * along) ** 2 + (y - startY - dy * along) ** 2 < (halfWidth + buffer) ** 2;
 }
 
-export function addStreets(vertices, map, source, bounds, origin, unit, buildings = []) {
+export function addStreets(vertices, map, source, bounds, origin, unit, buildings = [], plazas = []) {
   const local = coords => {
     const p = MercatorCoordinate.fromLngLat(coords);
     return [(p.x - origin.x) / unit, (p.y - origin.y) / unit];
@@ -62,14 +66,26 @@ export function addStreets(vertices, map, source, bounds, origin, unit, building
   const [west, north] = local(bounds.getNorthWest());
   const [east, south] = local(bounds.getSouthEast());
   const segments = [];
+  const bridges = new Set();
   const roads = map.querySourceFeatures(source, { sourceLayer: "transportation" });
   for (const { properties, geometry } of roads) {
     const roadClass = properties.ramp === 1 ? "ramp" : properties.class;
     const width = roadClass === "ramp" ? rampWidth : roadWidths[roadClass];
-    if (!width || properties.brunnel) continue;
+    if (!width || (properties.brunnel && properties.brunnel !== "bridge")) continue;
     const lines = geometry.type === "LineString" ? [geometry.coordinates]
       : geometry.type === "MultiLineString" ? geometry.coordinates : [];
     for (const line of lines) {
+      if (properties.brunnel === "bridge") {
+        if (!map.getPitch() || line.length < 2) continue;
+        const key = [line[0], line.at(-1), line.length].join(",");
+        if (bridges.has(key)) continue;
+        bridges.add(key);
+        const path = line.map(local);
+        if (path.every(p => p[0] < west - 12) || path.every(p => p[0] > east + 12) ||
+            path.every(p => p[1] < north - 12) || path.every(p => p[1] > south + 12)) continue;
+        addBridge(vertices, path, width, roadClass === "path" || roadClass === "pedestrian");
+        continue;
+      }
       let distance = 0;
       let [x, y] = local(line[0]);
       for (const point of line.slice(1)) {
@@ -92,6 +108,17 @@ export function addStreets(vertices, map, source, bounds, origin, unit, building
   if (map.getPitch() === 0) return [];
   const initialCount = occupied.length;
   const trees = [];
+  const plant = (x, y, height = 6.5) => {
+    const tree = new MercatorCoordinate(origin.x + x * unit, origin.y + y * unit).toLngLat();
+    trees.push([tree.lng, tree.lat, height]);
+  };
+  const clear = (x, y, buffer) =>
+    x >= west && x <= east && y >= north && y <= south &&
+    !buildings.some(b => x > b.left - buffer && x < b.right + buffer && y > b.top - buffer && y < b.bottom + buffer) &&
+    !segments.some(segment => onRoad(x, y, segment, buffer));
+  addWaitingSheds(vertices, bounds, local, segments, occupied, clear, terminalSites);
+  addPlazas(vertices, plazas, (x, y, buffer) => clear(x, y, buffer) &&
+    !occupied.some(p => Math.hypot(p.x - x, p.y - y) < 5), plant);
   // Keep spacing continuous around bends. Stagger the lamps on opposite
   // sidewalks, with smaller, more widely spaced trees on local streets.
   for (const { startX, startY, dx, dy, distance, length, halfWidth, roadClass } of segments) {
@@ -117,8 +144,7 @@ export function addStreets(vertices, map, source, bounds, origin, unit, building
         if (light) {
           lamp(vertices, x, y, dx * side, dy * side);
         } else {
-          const tree = new MercatorCoordinate(origin.x + x * unit, origin.y + y * unit).toLngLat();
-          trees.push([tree.lng, tree.lat, (minor ? 4.4 : 5.5) + (index % 3) * .65]);
+          plant(x, y, (minor ? 4.4 : 5.5) + (index % 3) * .65);
         }
         if (occupied.length - initialCount >= 500) return trees;
       }

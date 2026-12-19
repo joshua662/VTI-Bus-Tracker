@@ -1,4 +1,5 @@
 import FleetManagement from './FleetManagement';
+import PortalSkeleton, { MapSkeleton, TelemetrySkeleton } from './Skeleton/PortalSkeleton';
 import api from '../adminApi';
 import React, { useState } from 'react';
 import {
@@ -52,6 +53,25 @@ function DashboardClock() {
   );
 }
 
+// Each tab owns its transition so a late timer cannot reveal a different feature.
+function FeaturePanel({ feature, loading, children }) {
+  const [switching, setSwitching] = useState(() =>
+    feature !== 'tracking' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  React.useEffect(() => {
+    if (!switching) return;
+    const timer = window.setTimeout(() => setSwitching(false), 200);
+    return () => window.clearTimeout(timer);
+  }, [switching]);
+
+  return (
+    <main className={`min-w-0 flex-1 overflow-y-auto ${feature === 'tracking' ? 'p-5' : 'p-6'}`}>
+      {switching || loading ? <PortalSkeleton feature={feature} /> : children}
+    </main>
+  );
+}
+
 export default function AdminDashboard({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState('tracking');
   const [dark, setDark] = useState(() => {
@@ -89,6 +109,7 @@ export default function AdminDashboard({ user, onLogout }) {
   React.useEffect(() => {
     const controller = new AbortController();
     api.get('/fleet', { signal: controller.signal }).then(({ data }) => {
+      if (controller.signal.aborted) return;
       if (!Array.isArray(data)) throw new Error('Invalid fleet data');
       setBuses(data);
       setFleetState('ready');
@@ -98,9 +119,8 @@ export default function AdminDashboard({ user, onLogout }) {
     return () => controller.abort();
   }, [attempt]);
 
-  const fleetNotice = (fleetState !== 'ready' || !buses.length) && (
+  const fleetNotice = fleetState !== 'loading' && (fleetState !== 'ready' || !buses.length) && (
     <div role="status" className="text-sm text-[#394f5b] p-3 bg-white rounded-lg">
-      {fleetState === 'loading' && 'Loading fleet...'}
       {fleetState === 'ready' && !buses.length && 'No vehicles found.'}
       {fleetState === 'expired' && <>Please <button className="underline cursor-pointer" onClick={onLogout}>sign in again</button> to load the fleet.</>}
       {fleetState === 'error' && <>Could not load the fleet. <button className="underline cursor-pointer" onClick={() => { setFleetState('loading'); setAttempt(n => n + 1); }}>Retry</button></>}
@@ -300,7 +320,7 @@ export default function AdminDashboard({ user, onLogout }) {
           </div>
         </aside>
 
-        <main className={`flex-1 overflow-y-auto ${activeTab === 'tracking' ? 'p-5' : 'p-6'}`}>
+        <FeaturePanel key={activeTab} feature={activeTab} loading={activeTab === 'fleet' && fleetState === 'loading'}>
           {activeTab === 'tracking' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#d8d8d3] pb-2">
@@ -341,7 +361,7 @@ export default function AdminDashboard({ user, onLogout }) {
                   <div className="bg-white border border-[#d8d8d3] rounded-xl p-3">
                     <div className="text-sm font-semibold text-[#203440] mb-2.5">Active Fleet Telemetry</div>
                     <div className="grid grid-cols-1 gap-2">
-                      {fleetNotice}
+                      {fleetState === 'loading' ? <TelemetrySkeleton /> : fleetNotice}
                       {buses.map((bus) => {
                         const isSelected = bus.id === selectedBusId;
                         return (
@@ -382,7 +402,7 @@ export default function AdminDashboard({ user, onLogout }) {
 
                 {/* Right Side: Live Map */}
                 <div className="min-w-0 max-lg:order-first">
-                  <React.Suspense fallback={<div className="grid min-h-[480px] place-items-center text-[#586b75]">Loading map…</div>}>
+                  <React.Suspense fallback={<MapSkeleton />}>
                     <LiveTrackingMap
                       buses={buses}
                       selectedBusId={selectedBusId}
@@ -445,7 +465,7 @@ export default function AdminDashboard({ user, onLogout }) {
               </div>
             </div>
           )}
-        </main>
+        </FeaturePanel>
       </div>
     </div>
   );
