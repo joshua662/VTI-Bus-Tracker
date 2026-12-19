@@ -3,8 +3,8 @@ import trees from "../data/panay-trees.json";
 
 // Make a cluster of faceted crowns per mapped tree. Seed variation from
 // its location so the silhouette stays stable while the camera moves.
-export function addTrees(vertices, bounds, origin, unit) {
-  for (const [lng, lat, recorded] of trees) {
+export function addTrees(vertices, bounds, origin, unit, roadside = []) {
+  for (const [lng, lat, recorded] of trees.concat(roadside)) {
     if (!bounds.contains([lng, lat])) continue;
     const position = MercatorCoordinate.fromLngLat([lng, lat]);
     const x = (position.x - origin.x) / unit, y = (position.y - origin.y) / unit;
@@ -39,8 +39,8 @@ export function addTrees(vertices, bounds, origin, unit) {
         for (let j = 0; j < 7; j++) {
           const next = (j + 1) % 7;
           const shade = 0.34 + 0.07 * tier - 0.09 * Math.cos(j * 2 * Math.PI / 7) + random() * 0.09;
-          if (tier > 0) triangle(lower[j], lower[next], upper[j], shade);
-          if (tier < 3) triangle(upper[j], upper[next], lower[next], shade + 0.04);
+          if (tier > 0) triangle(lower[j], lower[next], upper[j], 10 + shade);
+          if (tier < 3) triangle(upper[j], upper[next], lower[next], 10 + shade + 0.04);
         }
         lower = upper;
       }

@@ -2,6 +2,7 @@ import { addPlaceLabels, showPlaces } from "./panayPlaces";
 import { downloadMap, resolutionRatio } from "./downloadMap";
 import { reserveLabelSpace } from "./labelClearance";
 import { applyCityStyle, showArchitecture } from "./cityStyle";
+import { watchWeather } from "./mapWeather";
 import { fitPanay, isolatePanay } from "./panay";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ceresCoach from "../assets/ceres-coach.svg";
@@ -363,6 +364,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
   const mapContainerRef = useRef(null);
   const overlayRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const [weather, setWeather] = useState(null);
 
   const [panelTab, setPanelTab] = useState("tracking");
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -454,6 +456,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     const timeout = setTimeout(() => {
       setMapError("Map data is taking too long to load. Check your connection.");
     }, 20000);
+    let stopWeather;
     map.once("load", () => {
       clearTimeout(timeout);
       addPlaceLabels(map);
@@ -461,6 +464,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
       showArchitecture(map, map.getPitch() > 0);
       isolatePanay(map);
       reserveLabelSpace(map);
+      stopWeather = watchWeather(map, setWeather);
       setMapError("");
       setMapLoading(false);
     });
@@ -473,6 +477,7 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
     fitPanay(map, { reset: true });
     return () => {
       clearTimeout(timeout);
+      stopWeather?.();
       map.remove();
       mapInstanceRef.current = null;
     };
@@ -570,6 +575,13 @@ export default function LiveTrackingMap({ buses, selectedBusId, onSelectBus }) {
             Panay
           </button>
         </div>
+        {weather && (
+          <a className="vti-weather" href="https://open-meteo.com/" target="_blank" rel="noreferrer"
+            title={`Today's forecast at map center · ${weather.label} · Weather by Open-Meteo`}>
+            <span aria-hidden="true">{weather.night ? "☾" : weather.rain ? "☂" : weather.cloudy ? "☁" : "☀"}</span>
+            <span>{weather.label}</span>
+          </a>
+        )}
         <div className="vti-map-group" role="group" aria-label="Display">
           <button type="button" aria-label="4K resolution" aria-pressed={fourK}
             disabled={saving || !!mapError}

@@ -119,7 +119,8 @@ function reliefLayer() {
       gl.disable(gl.CULL_FACE);
       gl.useProgram(program);
       gl.uniformMatrix4fv(camera, false, localMatrix(defaultProjectionData.mainMatrix, { origin, unit }));
-      gl.uniform1f(opacity, fade * (map.getPitch() ? 0.98 : 0.38));
+      const darkness = map.getContainer().dataset.sky === "night" ? 0.24 : 1;
+      gl.uniform1f(opacity, darkness * fade * (map.getPitch() ? 0.98 : 0.38));
       gl.uniform1f(exaggeration, map.getPitch() ? Math.min(7.5, 7.5 * 2 ** (9 - zoom)) : 0);
       gl.bindVertexArray(vao);
       gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);

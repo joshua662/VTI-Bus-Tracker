@@ -127,6 +127,48 @@ body {
   --control-shadow: 0 3px 12px #14334824, 0 1px 3px #14334820;
 }
 
+.vti-weather {
+  pointer-events: auto;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #162a3ce8;
+  color: white;
+  font: 600 12px/22px var(--font-sans);
+  box-shadow: var(--control-shadow);
+}
+.vti-weather span:first-child { color: #ffe2a4; font-size: 19px; }
+@container (max-width: 400px) {
+  .vti-weather span:last-child { display: none; }
+}
+.vti-live-map [data-sky="day"] .maplibregl-canvas { filter: saturate(1.12); }
+.vti-live-map [data-sky="evening"] .maplibregl-canvas { filter: sepia(.28) saturate(1.35) brightness(.92); }
+.vti-live-map [data-sky="cloud"] .maplibregl-canvas { filter: saturate(.78) brightness(.94); }
+.vti-live-map [data-sky="rain"] .maplibregl-canvas { filter: saturate(.75) brightness(.83); }
+.vti-live-map [data-rain="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#335b843d, #527ca013);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vti-live-map .maplibregl-canvas { transition: filter 900ms ease; }
+  .vti-live-map [data-rain="true"]::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: -720px -180px 0 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cpath stroke='white' stroke-opacity='.46' d='M14 20l-3 12M90 2l-4 16M56 49l-2 8M140 70l-4 16M33 102l-3 12M111 131l-3 12M70 150l-2 8M165 26l-2 8M159 157l-3 12'/%3E%3C/svg%3E");
+    animation: panay-rain 1.6s linear infinite;
+  }
+}
+@keyframes panay-rain { to { transform: translate(-180px,720px); } }
+
 .vti-map-toolbar {
   position: absolute;
   inset: 14px 64px auto 14px;

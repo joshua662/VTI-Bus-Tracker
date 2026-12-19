@@ -1,4 +1,5 @@
 import { addTrees } from "./trees";
+import { addStreets } from "./streets";
 import { addTerminals } from "./terminals";
 import { addLandmarks } from "./landmarks";
 import { MercatorCoordinate } from "maplibre-gl";
@@ -153,6 +154,7 @@ export function buildRoofs(map, source, sourceLayer) {
   }
   addLandmarks(vertices, bounds, origin, unit);
   addTerminals(vertices, bounds, origin, unit);
-  addTrees(vertices, bounds, origin, unit);
+  const roadside = addStreets(vertices, map, source, bounds, origin, unit);
+  addTrees(vertices, bounds, origin, unit, roadside);
   return { origin, unit, data: new Float32Array(vertices) };
 }
